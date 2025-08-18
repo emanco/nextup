@@ -1,8 +1,7 @@
 import React from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useSession } from '../../context/SessionContext';
-import { Avatar } from '../../components/Avatar';
-import { Timer } from '../../components/Timer';
+import { AvatarWithTimer } from '../../components/AvatarWithTimer';
 import { Crown, UserCheck, UserX, User } from 'lucide-react';
 
 export function StandupTable() {
@@ -12,6 +11,7 @@ export function StandupTable() {
     isCurrentSpeaker, 
     isIceBreaker,
     setMemberTimer,
+    getMemberTimer,
     markMemberCompleted 
   } = useSession();
 
@@ -36,10 +36,9 @@ export function StandupTable() {
         <table className="table">
           <thead>
             <tr>
-              <th className="w-12"></th>
+              <th className="w-16"></th>
               <th>Member</th>
               <th className="w-20 text-center">Status</th>
-              <th className="w-24 text-center">Timer</th>
             </tr>
           </thead>
           <tbody>
@@ -56,18 +55,24 @@ export function StandupTable() {
                     ${completed ? 'opacity-60' : ''}
                   `}
                 >
-                  {/* Avatar & Crown */}
+                  {/* Avatar with Timer & Crown */}
                   <td className="relative">
                     <div className="flex items-center justify-center">
-                      <Avatar 
+                      <AvatarWithTimer 
                         name={member.name} 
                         color={generateAvatarColor(member.name)}
-                        size="sm"
+                        size="md"
+                        memberId={member.id}
+                        onTimerChange={handleTimerChange}
+                        timerState={getMemberTimer(member.id)}
+                        isCurrentSpeaker={currentSpeaker}
+                        defaultMinutes={1}
+                        showTimer={member.isAvailable && !completed}
                       />
                       {iceBreaker && (
                         <Crown 
                           size={12} 
-                          className="absolute -top-1 -right-1 text-yellow-500 fill-current"
+                          className="absolute -top-1 -right-1 text-yellow-500 fill-current z-20"
                         />
                       )}
                     </div>
@@ -100,21 +105,10 @@ export function StandupTable() {
                         <UserX size={16} />
                       )}
                     </button>
-                  </td>
-
-                  {/* Timer */}
-                  <td className="text-center">
-                    {member.isAvailable && !completed && (
-                      <Timer
-                        memberId={member.id}
-                        onTimerChange={handleTimerChange}
-                        defaultMinutes={1}
-                      />
-                    )}
                     {completed && (
                       <button
                         onClick={() => markMemberCompleted(member.id)}
-                        className="btn btn-secondary text-xs px-2 py-1"
+                        className="btn btn-secondary text-xs px-2 py-1 ml-2"
                       >
                         Done ✓
                       </button>

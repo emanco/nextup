@@ -48,31 +48,39 @@ export function SessionProvider({ children }) {
   };
 
   const selectNextSpeaker = (teamMembers) => {
+    // First, pause all running timers
+    pauseAllTimers();
+
+    // Mark previous speaker as completed FIRST if there was one
+    let updatedCompletedMembers = [...sessionData.completedMembers];
+    if (sessionData.currentSpeaker) {
+      updatedCompletedMembers = [...sessionData.completedMembers, sessionData.currentSpeaker];
+    }
+
+    // Now filter remaining members with the updated completed list
     const availableMembers = teamMembers.filter(member => member.isAvailable);
     const remainingMembers = availableMembers.filter(
-      member => !sessionData.completedMembers.includes(member.id)
+      member => !updatedCompletedMembers.includes(member.id)
     );
 
     if (remainingMembers.length === 0) {
       // All members have spoken
-      setSessionData(prev => ({ ...prev, currentSpeaker: null }));
-      return null;
-    }
-
-    // Mark previous speaker as completed if there was one
-    if (sessionData.currentSpeaker) {
-      setSessionData(prev => ({
-        ...prev,
-        completedMembers: [...prev.completedMembers, prev.currentSpeaker],
+      setSessionData(prev => ({ 
+        ...prev, 
+        currentSpeaker: null,
+        completedMembers: updatedCompletedMembers
       }));
+      return null;
     }
 
     // Select random from remaining members
     const randomIndex = Math.floor(Math.random() * remainingMembers.length);
     const nextSpeaker = remainingMembers[randomIndex];
 
+    // Update session data with both completed members and new current speaker
     setSessionData(prev => ({
       ...prev,
+      completedMembers: updatedCompletedMembers,
       currentSpeaker: nextSpeaker.id,
     }));
 
@@ -111,9 +119,40 @@ export function SessionProvider({ children }) {
     return memberTimers[memberId] || null;
   };
 
+  const pauseAllTimers = () => {
+    setMemberTimers(prev => {
+      const updated = {};
+      Object.keys(prev).forEach(memberId => {
+        if (prev[memberId] && prev[memberId].isRunning) {
+          updated[memberId] = { ...prev[memberId], shouldPause: true };
+        } else {
+          updated[memberId] = prev[memberId];
+        }
+      });
+      return updated;
+    });
+
+    // Clear the shouldPause flag after a brief delay to allow timers to respond
+    setTimeout(() => {
+      setMemberTimers(prev => {
+        const updated = {};
+        Object.keys(prev).forEach(memberId => {
+          if (prev[memberId]) {
+            const { shouldPause, ...rest } = prev[memberId];
+            updated[memberId] = rest;
+          }
+        });
+        return updated;
+      });
+    }, 100);
+  };
+
   const getRemainingMembersCount = (teamMembers) => {
     const availableMembers = teamMembers.filter(member => member.isAvailable);
-    return availableMembers.length - sessionData.completedMembers.length;
+    const completedAvailableMembers = sessionData.completedMembers.filter(completedId => 
+      availableMembers.some(member => member.id === completedId)
+    );
+    return availableMembers.length - completedAvailableMembers.length;
   };
 
   return (
@@ -128,6 +167,7 @@ export function SessionProvider({ children }) {
       resetSession: manualReset,
       setMemberTimer,
       getMemberTimer,
+      pauseAllTimers,
       getRemainingMembersCount,
     }}>
       {children}

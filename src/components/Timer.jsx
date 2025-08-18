@@ -2,8 +2,15 @@ import React from 'react';
 import { Play, Pause, RotateCcw } from 'lucide-react';
 import { useTimer } from '../hooks/useTimer';
 
-export function Timer({ memberId, onTimerChange, defaultMinutes = 1 }) {
+export function Timer({ memberId, onTimerChange, timerState, isCurrentSpeaker = false, defaultMinutes = 1 }) {
   const timer = useTimer(defaultMinutes);
+
+  // Handle external pause commands
+  React.useEffect(() => {
+    if (timerState?.shouldPause && timer.isRunning) {
+      timer.stop();
+    }
+  }, [timerState?.shouldPause, timer]);
 
   React.useEffect(() => {
     if (onTimerChange) {
@@ -22,28 +29,40 @@ export function Timer({ memberId, onTimerChange, defaultMinutes = 1 }) {
     return '#059669'; // green
   };
 
-  const strokeDasharray = 2 * Math.PI * 28; // radius = 28
-  const strokeDashoffset = strokeDasharray - (timer.getProgress() / 100) * strokeDasharray;
+  const strokeDasharray = 2 * Math.PI * 18; // radius = 18
+  const strokeDashoffset = (timer.getProgress() / 100) * strokeDasharray;
 
   return (
     <div className="timer-container">
-      <div className="relative">
+      <div 
+        className={`relative ${
+          isCurrentSpeaker 
+            ? 'cursor-pointer hover:opacity-80' 
+            : 'cursor-not-allowed opacity-50'
+        }`}
+        onClick={isCurrentSpeaker ? (timer.isRunning ? timer.stop : timer.start) : undefined}
+        title={
+          !isCurrentSpeaker 
+            ? 'Only available for current speaker' 
+            : (timer.isRunning ? 'Click to stop timer' : 'Click to start timer')
+        }
+      >
         {/* SVG Donut */}
-        <svg width="60" height="60" className="transform -rotate-90">
+        <svg width="40" height="40" className="transform" style={{ transform: 'rotate(-90deg)' }}>
           <circle
-            cx="30"
-            cy="30"
-            r="28"
+            cx="20"
+            cy="20"
+            r="18"
             stroke="#e5e7eb"
-            strokeWidth="4"
+            strokeWidth="3"
             fill="transparent"
           />
           <circle
-            cx="30"
-            cy="30"
-            r="28"
+            cx="20"
+            cy="20"
+            r="18"
             stroke={getTimerColor()}
-            strokeWidth="4"
+            strokeWidth="3"
             fill="transparent"
             strokeDasharray={strokeDasharray}
             strokeDashoffset={strokeDashoffset}
@@ -54,7 +73,7 @@ export function Timer({ memberId, onTimerChange, defaultMinutes = 1 }) {
         
         {/* Timer Display */}
         <div 
-          className="absolute inset-0 flex items-center justify-center text-xs font-semibold"
+          className="absolute inset-0 flex items-center justify-center text-[10px] font-semibold"
           style={{ color: getTimerColor() }}
         >
           {timer.formatTime()}
@@ -62,25 +81,43 @@ export function Timer({ memberId, onTimerChange, defaultMinutes = 1 }) {
       </div>
       
       {/* Controls */}
-      <div className="flex items-center gap-2 mt-2">
+      <div className="flex items-center gap-1 mt-1">
         <button
           onClick={timer.isRunning ? timer.stop : timer.start}
-          className="p-1 rounded hover:bg-gray-100"
-          title={timer.isRunning ? 'Stop' : 'Start'}
+          disabled={!isCurrentSpeaker}
+          className={`p-1 rounded ${
+            isCurrentSpeaker 
+              ? 'hover:bg-gray-100 cursor-pointer' 
+              : 'opacity-50 cursor-not-allowed'
+          }`}
+          title={
+            !isCurrentSpeaker 
+              ? 'Only available for current speaker' 
+              : (timer.isRunning ? 'Stop' : 'Start')
+          }
         >
           {timer.isRunning ? (
-            <Pause size={14} />
+            <Pause size={12} />
           ) : (
-            <Play size={14} />
+            <Play size={12} />
           )}
         </button>
         
         <button
           onClick={() => timer.reset(defaultMinutes)}
-          className="p-1 rounded hover:bg-gray-100"
-          title="Reset"
+          disabled={!isCurrentSpeaker}
+          className={`p-1 rounded ${
+            isCurrentSpeaker 
+              ? 'hover:bg-gray-100 cursor-pointer' 
+              : 'opacity-50 cursor-not-allowed'
+          }`}
+          title={
+            !isCurrentSpeaker 
+              ? 'Only available for current speaker' 
+              : 'Reset'
+          }
         >
-          <RotateCcw size={14} />
+          <RotateCcw size={12} />
         </button>
       </div>
     </div>
