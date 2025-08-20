@@ -14,7 +14,7 @@ function App() {
   return (
     <TeamProvider>
       <SessionProvider>
-        <div className="container">
+        <div className="max-w-sm mx-auto p-4 min-h-screen bg-slate-50">
           {/* Header */}
           <header className="text-center mb-6">
             <h1 className="text-2xl font-bold text-gray-800 mb-1">
@@ -35,7 +35,7 @@ function App() {
           <div className="flex justify-end mb-4">
             <button
               onClick={() => setIsTeamModalOpen(true)}
-              className="btn btn-secondary flex items-center gap-2 text-sm"
+              className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-md border-none cursor-pointer text-sm font-medium transition-all duration-200 flex items-center gap-2"
             >
               <Settings size={16} />
               Manage Team

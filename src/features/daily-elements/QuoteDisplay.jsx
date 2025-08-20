@@ -9,7 +9,7 @@ export function QuoteDisplay() {
   }
 
   return (
-    <div className="card mb-4">
+    <div className="bg-white rounded-lg p-6 shadow-sm mb-4">
       <blockquote className="text-sm italic text-gray-600 mb-2">
         "{currentQuote.content}"
       </blockquote>

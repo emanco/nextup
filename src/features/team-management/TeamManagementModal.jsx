@@ -45,7 +45,7 @@ export function TeamManagementModal({ isOpen, onClose }) {
             />
             <button
               type="submit"
-              className="btn btn-primary px-3 py-2"
+              className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-md border-none cursor-pointer font-medium transition-all duration-200"
               disabled={!newMemberName.trim()}
             >
               <Plus size={16} />
@@ -64,7 +64,7 @@ export function TeamManagementModal({ isOpen, onClose }) {
           />
           <button
             onClick={handleBulkAdd}
-            className="btn btn-secondary mt-2"
+            className="bg-gray-200 hover:bg-gray-300 text-gray-700 mt-2 px-4 py-2 rounded-md border-none cursor-pointer font-medium transition-all duration-200"
             disabled={!bulkMembers.trim()}
           >
             Add All

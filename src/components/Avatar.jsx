@@ -18,7 +18,7 @@ export function Avatar({ name, color, size = 'md' }) {
 
   return (
     <div 
-      className={`avatar ${sizeClasses[size]} flex items-center justify-center rounded-full font-semibold text-white`}
+      className={`${sizeClasses[size]} flex items-center justify-center rounded-full font-semibold text-white`}
       style={{ backgroundColor: color }}
     >
       {getInitials(name)}
