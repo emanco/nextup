@@ -2,6 +2,7 @@ import { useLocalStorage } from './useLocalStorage';
 
 export function useTeamRotation() {
   const [rotationHistory, setRotationHistory] = useLocalStorage('rotation-history', []);
+  const [currentRotationCycle, setCurrentRotationCycle] = useLocalStorage('current-rotation-cycle', []);
 
   const selectIceBreaker = (teamMembers) => {
     if (!teamMembers || teamMembers.length === 0) return null;
@@ -9,50 +10,37 @@ export function useTeamRotation() {
     const availableMembers = teamMembers.filter(member => member.isAvailable);
     if (availableMembers.length === 0) return null;
 
-    // If no history, start with first available member
-    if (rotationHistory.length === 0) {
-      const selected = availableMembers[0];
-      setRotationHistory([{ memberId: selected.id, date: new Date().toDateString() }]);
-      return selected;
-    }
-
-    // Find members who haven't been ice-breaker recently
     const today = new Date().toDateString();
-    const recentHistory = rotationHistory.filter(
-      entry => new Date(entry.date).getTime() > Date.now() - (7 * 24 * 60 * 60 * 1000) // Last 7 days
+    const availableMemberIds = availableMembers.map(m => m.id);
+
+    // Clean up current cycle - remove members who are no longer available
+    const cleanedCycle = currentRotationCycle.filter(memberId => 
+      availableMemberIds.includes(memberId)
     );
 
-    const membersInRecentHistory = new Set(recentHistory.map(entry => entry.memberId));
-    
-    // Prefer members who haven't been ice-breaker recently
-    let candidateMembers = availableMembers.filter(member => !membersInRecentHistory.has(member.id));
-    
-    // If all members have been ice-breaker recently, use all available members
-    if (candidateMembers.length === 0) {
-      candidateMembers = availableMembers;
+    // Add any new available members to the cycle
+    const newMembers = availableMemberIds.filter(id => !cleanedCycle.includes(id));
+    let updatedCycle = [...cleanedCycle, ...newMembers];
+
+    // If cycle is empty or all members have been selected, start new cycle
+    if (updatedCycle.length === 0) {
+      // Shuffle available members for random order in new cycle
+      updatedCycle = [...availableMemberIds].sort(() => Math.random() - 0.5);
     }
 
-    // Sort by how recently they were ice-breaker (least recent first)
-    candidateMembers.sort((a, b) => {
-      const aLastTime = rotationHistory
-        .filter(entry => entry.memberId === a.id)
-        .map(entry => new Date(entry.date).getTime())
-        .sort((x, y) => y - x)[0] || 0;
-      
-      const bLastTime = rotationHistory
-        .filter(entry => entry.memberId === b.id)
-        .map(entry => new Date(entry.date).getTime())
-        .sort((x, y) => y - x)[0] || 0;
+    // Select randomly from available members in current cycle
+    const randomIndex = Math.floor(Math.random() * updatedCycle.length);
+    const selectedId = updatedCycle[randomIndex];
+    const selected = availableMembers.find(member => member.id === selectedId);
 
-      return aLastTime - bLastTime;
-    });
+    // Remove selected member from cycle
+    const remainingCycle = updatedCycle.filter(id => id !== selectedId);
 
-    const selected = candidateMembers[0];
-    
-    // Update rotation history
+    // Update storage
+    setCurrentRotationCycle(remainingCycle);
     setRotationHistory(prev => [
       ...prev,
-      { memberId: selected.id, date: today }
+      { memberId: selectedId, date: today }
     ]);
 
     return selected;

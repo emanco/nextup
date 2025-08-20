@@ -50,7 +50,7 @@ export function NextSpeakerButton() {
           </p>
           <button
             onClick={handleStartSession}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md border-none cursor-pointer font-medium transition-all duration-200 flex items-center gap-2 mx-auto"
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md border-none cursor-pointer font-medium text-sm transition-all duration-200 flex items-center gap-2 mx-auto"
           >
             <Play size={16} />
             Start Standup
@@ -72,20 +72,20 @@ export function NextSpeakerButton() {
             {remainingCount > 0 ? (
               <button
                 onClick={handleNextSpeaker}
-                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-md border-none cursor-pointer font-medium transition-all duration-200 flex items-center gap-2"
+                className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-full border-none cursor-pointer font-medium text-sm transition-all duration-200 flex items-center gap-2"
               >
                 <Shuffle size={16} />
                 Next Speaker
               </button>
             ) : (
-              <p className="text-green-600 font-medium mb-4">
+              <p className="text-green-600 font-medium">
                 Great job, everyone! 👏
               </p>
             )}
             
             <button
               onClick={handleResetSession}
-              className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-md border-none cursor-pointer font-medium transition-all duration-200 flex items-center gap-2"
+              className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-full border-none cursor-pointer font-medium text-sm transition-all duration-200 flex items-center gap-2"
               title="Reset session"
             >
               <RotateCcw size={16} />

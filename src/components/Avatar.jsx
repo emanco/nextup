@@ -2,12 +2,11 @@ import React from 'react';
 
 export function Avatar({ name, color, size = 'md' }) {
   const getInitials = (name) => {
-    return name
-      .split(' ')
-      .map(word => word[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
+    const words = name.trim().split(' ').filter(word => word.length > 0);
+    if (words.length === 1) {
+      return words[0].charAt(0).toUpperCase();
+    }
+    return (words[0].charAt(0) + words[words.length - 1].charAt(0)).toUpperCase();
   };
 
   const sizeClasses = {

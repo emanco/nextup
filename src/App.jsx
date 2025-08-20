@@ -31,17 +31,6 @@ function App() {
           {/* Daily Quote */}
           <QuoteDisplay />
 
-          {/* Team Management Button */}
-          <div className="flex justify-end mb-4">
-            <button
-              onClick={() => setIsTeamModalOpen(true)}
-              className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-md border-none cursor-pointer text-sm font-medium transition-all duration-200 flex items-center gap-2"
-            >
-              <Settings size={16} />
-              Manage Team
-            </button>
-          </div>
-
           {/* Main Standup Interface */}
           <div className="space-y-4">
             <NextSpeakerButton />
@@ -49,7 +38,16 @@ function App() {
           </div>
 
           {/* Footer */}
-          <footer className="text-center mt-8 py-4 text-xs text-gray-400">
+          <footer className="text-center mt-1 py-1 text-xs text-gray-400 space-y-2">
+            <div>
+              <button
+                onClick={() => setIsTeamModalOpen(true)}
+                className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-full border-none cursor-pointer text-sm font-medium transition-all duration-200 flex items-center gap-2 mx-auto"
+              >
+                <Settings size={16} />
+                Manage Team
+              </button>
+            </div>
             <p>Built for better standups 🚀</p>
           </footer>
 

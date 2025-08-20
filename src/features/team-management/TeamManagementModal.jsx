@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Modal } from '../../components/Modal';
 import { useTeam } from '../../context/TeamContext';
 import { Avatar } from '../../components/Avatar';
-import { Plus, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 
 export function TeamManagementModal({ isOpen, onClose }) {
   const { teamMembers, addTeamMember, addMultipleTeamMembers, removeTeamMember, generateAvatarColor } = useTeam();
@@ -45,10 +45,10 @@ export function TeamManagementModal({ isOpen, onClose }) {
             />
             <button
               type="submit"
-              className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-md border-none cursor-pointer font-medium transition-all duration-200"
+              className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-md text-sm border-none cursor-pointer font-medium transition-all duration-200"
               disabled={!newMemberName.trim()}
             >
-              <Plus size={16} />
+              Add
             </button>
           </form>
         </div>
@@ -64,7 +64,7 @@ export function TeamManagementModal({ isOpen, onClose }) {
           />
           <button
             onClick={handleBulkAdd}
-            className="bg-gray-200 hover:bg-gray-300 text-gray-700 mt-2 px-4 py-2 rounded-md border-none cursor-pointer font-medium transition-all duration-200"
+            className="bg-gray-200 hover:bg-gray-300 text-gray-700 mt-2 px-4 py-2 rounded-md text-sm border-none cursor-pointer font-medium transition-all duration-200"
             disabled={!bulkMembers.trim()}
           >
             Add All
