@@ -51,10 +51,10 @@ export function StandupTable() {
                   key={member.id}
                   className={`
                     ${currentSpeaker ? 'bg-blue-50 border-l-4 border-blue-400' : ''}
-                    ${completed ? 'opacity-60' : ''}
+                    ${completed || !member.isAvailable ? 'opacity-60' : ''}
                   `}
                 >
-                  {/* Avatar with Timer & Crown */}
+                  {/* Avatar with Timer */}
                   <td className="relative p-3 border-b border-gray-200">
                     <div className="flex items-center justify-center">
                       <AvatarWithTimer 
@@ -68,12 +68,6 @@ export function StandupTable() {
                         defaultMinutes={1}
                         showTimer={member.isAvailable && !completed}
                       />
-                      {iceBreaker && (
-                        <Crown 
-                          size={12} 
-                          className="absolute inset-6 top-0 flex justify-center text-yellow-500 fill-current z-20"
-                        />
-                      )}
                     </div>
                   </td>
 
@@ -81,7 +75,7 @@ export function StandupTable() {
                   <td className="font-medium p-0.5 border-b border-gray-200">
                     {member.name}
                     {currentSpeaker && (
-                      <span className="clear-both ml-2 text-xs text-blue-600 font-normal">
+                      <span className="clear-both ml-2 text-xs font-normal">
                         (Speaking)
                       </span>
                     )}
@@ -92,12 +86,14 @@ export function StandupTable() {
                     <button
                       onClick={() => toggleAvailability(member.id)}
                       className={`p-1 rounded hover:bg-gray-100 ${
-                        member.isAvailable ? 'text-green-600' : 'text-red-600'
+                        member.isAvailable ? 'text-green-600' : 'text-gray-400'
                       }`}
                       title={member.isAvailable ? 'Available' : 'Unavailable'}
                     >
                       {completed ? (
                         <UserCheck size={16} className="text-gray-400" />
+                      ) : iceBreaker ? (
+                        <Crown size={16} className="text-yellow-500" />
                       ) : member.isAvailable ? (
                         <User size={16} />
                       ) : (
