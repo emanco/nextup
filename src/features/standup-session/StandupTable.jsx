@@ -32,14 +32,14 @@ export function StandupTable() {
   return (
     <div className="bg-white rounded-lg p-6 shadow-sm mb-4">
       <div className="table-container">
-        <table className="w-full border-collapse mt-4">
-          <thead>
+        <table className="w-full border-collapse">
+          {/*<thead>
             <tr>
               <th className="w-16 p-3 text-left border-b border-gray-200 font-semibold text-gray-700 bg-gray-50"></th>
               <th className="p-3 text-left border-b border-gray-200 font-semibold text-gray-700 bg-gray-50">Member</th>
               <th className="w-20 text-center p-3 border-b border-gray-200 font-semibold text-gray-700 bg-gray-50">Status</th>
             </tr>
-          </thead>
+          </thead>*/}
           <tbody>
             {teamMembers.map(member => {
               const completed = isMemberCompleted(member.id);
