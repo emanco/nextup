@@ -23,7 +23,7 @@ export function StandupTable() {
       <div className="bg-white rounded-lg p-6 shadow-sm mb-4 text-center py-8">
         <p className="text-gray-500 mb-4">No team members added yet.</p>
         <p className="text-sm text-gray-400">
-          Click "Manage Team" to get started!
+          Click "Manage Team" Button to get started!
         </p>
       </div>
     );
