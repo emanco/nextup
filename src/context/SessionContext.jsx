@@ -37,6 +37,30 @@ export function SessionProvider({ children }) {
   // Auto-reset daily
   const { manualReset } = useDailyReset(resetSession);
 
+  const startTimerForSpeaker = (speakerId) => {
+    if (speakerId) {
+      // Start timer for the current speaker
+      setTimeout(() => {
+        setMemberTimers(prev => ({
+          ...prev,
+          [speakerId]: { ...prev[speakerId], shouldStart: true }
+        }));
+        
+        // Clear the shouldStart flag after timer responds
+        setTimeout(() => {
+          setMemberTimers(prev => {
+            const updated = { ...prev };
+            if (updated[speakerId]) {
+              const { shouldStart, ...rest } = updated[speakerId];
+              updated[speakerId] = rest;
+            }
+            return updated;
+          });
+        }, 100);
+      }, 200); // Small delay to ensure timer component is ready
+    }
+  };
+
   const startSession = (teamMembers) => {
     const iceBreaker = selectIceBreaker(teamMembers);
     setSessionData(prev => ({
@@ -45,6 +69,9 @@ export function SessionProvider({ children }) {
       iceBreaker: iceBreaker?.id || null,
       currentSpeaker: iceBreaker?.id || null,
     }));
+    
+    // Automatically start timer for the ice-breaker
+    startTimerForSpeaker(iceBreaker?.id);
   };
 
   const selectNextSpeaker = (teamMembers) => {
@@ -83,6 +110,9 @@ export function SessionProvider({ children }) {
       completedMembers: updatedCompletedMembers,
       currentSpeaker: nextSpeaker.id,
     }));
+
+    // Automatically start timer for the next speaker
+    startTimerForSpeaker(nextSpeaker.id);
 
     return nextSpeaker;
   };

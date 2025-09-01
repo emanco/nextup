@@ -27,6 +27,13 @@ export function AvatarWithTimer({
     }
   }, [timerState?.shouldPause, timer.isRunning]);
 
+  // Handle external start commands
+  React.useEffect(() => {
+    if (timerState?.shouldStart && !timer.isRunning) {
+      timer.start();
+    }
+  }, [timerState?.shouldStart, timer.isRunning]);
+
   React.useEffect(() => {
    if (onTimerChangeRef.current) {
       onTimerChangeRef.current(memberId, {
