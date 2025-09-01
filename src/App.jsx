@@ -15,16 +15,6 @@ function App() {
     <TeamProvider>
       <SessionProvider>
         <div className="max-w-sm mx-auto p-4 min-h-screen bg-slate-50">
-          {/* Header */}
-          <header className="text-center mb-6">
-            <h1 className="text-2xl font-bold text-gray-800 mb-1">
-              NextUp
-            </h1>
-            <p className="text-sm text-gray-600">
-              Daily Standup Assistant
-            </p>
-          </header>
-
           {/* Date Display */}
           <DateDisplay />
 
