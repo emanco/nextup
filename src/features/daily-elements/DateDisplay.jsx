@@ -9,7 +9,7 @@ export function DateDisplay() {
     day: 'numeric' 
   };
   
-  const formattedDate = today.toLocaleDateString('en-US', options);
+  const formattedDate = today.toLocaleDateString(undefined, options);
 
   return (
     <div className="text-center mb-4">
