@@ -9,14 +9,14 @@ export default defineConfig({
     sourcemap: false, // Chrome Web Store doesn't allow sourcemaps
     rollupOptions: {
       input: {
-        popup: resolve(__dirname, 'extension/popup.html')
+        'sidebar-app': resolve(__dirname, 'extension/sidebar-app.jsx')
       },
       output: {
         entryFileNames: '[name].js',
         chunkFileNames: '[name].js',
         assetFileNames: (assetInfo) => {
-          if (assetInfo.name === 'popup.css') {
-            return 'popup.css'
+          if (assetInfo.name === 'sidebar-app.css') {
+            return 'sidebar-app.css'
           }
           // Skip vite.svg and other non-essential assets
           if (assetInfo.name === 'vite.svg') {

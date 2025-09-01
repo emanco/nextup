@@ -7,7 +7,7 @@
     "dev": "vite --host",
     "build": "vite build",
     "build:extension": "vite build --config vite.config.extension.js && npm run copy:extension",
-    "copy:extension": "cp extension/manifest.json dist-extension/ && cp -r extension/icons dist-extension/ && mv dist-extension/extension/popup.html dist-extension/ && rm -rf dist-extension/extension && rm -f dist-extension/vite.svg && rm -f dist-extension/icons/convert-icons.html && sed -i '' 's|src=\"/|src=\"./|g; s|href=\"/|href=\"./|g' dist-extension/popup.html",
+    "copy:extension": "cp extension/manifest.json dist-extension/ && cp -r extension/icons dist-extension/ && cp extension/content-script.js dist-extension/ && cp extension/background.js dist-extension/ && cp extension/sidebar.css dist-extension/ && rm -f dist-extension/vite.svg && rm -f dist-extension/icons/convert-icons.html && rm -f dist-extension/icons/*.svg",
     "package:extension": "npm run build:extension && cd dist-extension && zip -r ../nextup-extension.zip .",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"
