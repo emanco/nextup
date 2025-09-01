@@ -1,28 +1,40 @@
 import { useState, useEffect } from 'react';
+import { storageAdapter } from '../services/storageAdapter';
 
 export function useLocalStorage(key, initialValue) {
-  // Get from local storage then parse stored json or return initialValue
-  const [storedValue, setStoredValue] = useState(() => {
-    try {
-      const item = window.localStorage.getItem(key);
-      return item ? JSON.parse(item) : initialValue;
-    } catch (error) {
-      console.error(`Error reading localStorage key "${key}":`, error);
-      return initialValue;
-    }
-  });
+  // Get from storage then return stored value or initialValue
+  const [storedValue, setStoredValue] = useState(initialValue);
+  const [isLoaded, setIsLoaded] = useState(false);
 
-  // Return a wrapped version of useState's setter function that persists the new value to localStorage
-  const setValue = (value) => {
+  // Load initial value from storage
+  useEffect(() => {
+    const loadInitialValue = async () => {
+      try {
+        const item = await storageAdapter.getItem(key);
+        if (item !== null) {
+          setStoredValue(item);
+        }
+      } catch (error) {
+        console.error(`Error reading storage key "${key}":`, error);
+      } finally {
+        setIsLoaded(true);
+      }
+    };
+
+    loadInitialValue();
+  }, [key]);
+
+  // Return a wrapped version of useState's setter function that persists the new value to storage
+  const setValue = async (value) => {
     try {
       // Allow value to be a function so we have the same API as useState
       const valueToStore = value instanceof Function ? value(storedValue) : value;
       setStoredValue(valueToStore);
-      window.localStorage.setItem(key, JSON.stringify(valueToStore));
+      await storageAdapter.setItem(key, valueToStore);
     } catch (error) {
-      console.error(`Error setting localStorage key "${key}":`, error);
+      console.error(`Error setting storage key "${key}":`, error);
     }
   };
 
-  return [storedValue, setValue];
+  return [storedValue, setValue, isLoaded];
 }
