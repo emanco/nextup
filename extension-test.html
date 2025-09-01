@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NextUp Extension Test Page</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            line-height: 1.6;
+        }
+        .status {
+            padding: 16px;
+            margin: 16px 0;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+        .success { background: #f0fdf4; border-color: #16a34a; color: #15803d; }
+        .error { background: #fef2f2; border-color: #dc2626; color: #b91c1c; }
+        .info { background: #f0f9ff; border-color: #0284c7; color: #0c4a6e; }
+        .test-btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 8px 8px 8px 0;
+        }
+        .test-btn:hover {
+            background: #1d4ed8;
+        }
+        pre {
+            background: #f8f9fa;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+            font-size: 14px;
+        }
+        .sidebar-test {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 NextUp Extension Test Page</h1>
+    
+    <div class="sidebar-test">
+        <strong>👆 Click the NextUp icon</strong><br>
+        in your Chrome toolbar to test the sidebar
+    </div>
+    
+    <div class="info status">
+        <strong>📋 Instructions:</strong><br>
+        1. Install the NextUp extension in Chrome<br>
+        2. Click the NextUp icon in your toolbar<br>
+        3. Watch the console for debug messages<br>
+        4. Use the test buttons below for manual testing
+    </div>
+    
+    <div id="status" class="status">
+        <strong>🔍 Extension Status:</strong> <span id="extension-status">Checking...</span>
+    </div>
+    
+    <h2>🧪 Manual Tests</h2>
+    
+    <button class="test-btn" onclick="testContentScript()">Test Content Script</button>
+    <button class="test-btn" onclick="testSidebarCreation()">Create Sidebar</button>
+    <button class="test-btn" onclick="testSidebarToggle()">Toggle Sidebar</button>
+    <button class="test-btn" onclick="clearConsole()">Clear Console</button>
+    
+    <h2>📊 Console Output</h2>
+    <div id="console-output">
+        <em>Open browser developer tools (F12) to see detailed logs</em>
+    </div>
+    
+    <h2>🔧 Extension Debugging</h2>
+    <pre><code>// Run these commands in the browser console for debugging:
+
+// Check if content script loaded
+console.log('Content script loaded:', !!window.nextupContentScript);
+
+// Test sidebar creation
+if (window.nextupContentScript) {
+    window.nextupContentScript.createSidebar();
+}
+
+// Check extension details
+chrome.management.getAll().then(extensions => {
+    const nextup = extensions.find(ext => ext.name.includes('NextUp'));
+    console.log('NextUp extension:', nextup);
+});
+
+// Test message passing
+chrome.runtime.sendMessage({action: 'test'}, response => {
+    console.log('Extension response:', response);
+});</code></pre>
+    
+    <h2>📝 Common Issues & Solutions</h2>
+    
+    <details>
+        <summary><strong>Extension icon not visible</strong></summary>
+        <p>Go to chrome://extensions/ and make sure NextUp is enabled. Click the puzzle piece icon in Chrome toolbar and pin NextUp.</p>
+    </details>
+    
+    <details>
+        <summary><strong>No console messages</strong></summary>
+        <p>Content script might not be loading. Check for errors in chrome://extensions/ and ensure the extension is properly installed.</p>
+    </details>
+    
+    <details>
+        <summary><strong>Sidebar doesn't appear</strong></summary>
+        <p>Check console for errors. Try different websites (some sites block content injection). Test on simple pages first.</p>
+    </details>
+    
+    <details>
+        <summary><strong>React app not loading</strong></summary>
+        <p>Check Network tab for failed resource requests. Ensure sidebar-app.js and sidebar-app.css are loading properly.</p>
+    </details>
+
+    <script>
+        console.log('🧪 Extension test page loaded');
+        
+        // Check extension status
+        setTimeout(() => {
+            const statusEl = document.getElementById('extension-status');
+            if (window.nextupContentScript) {
+                statusEl.textContent = '✅ Content script loaded successfully';
+                statusEl.parentElement.className = 'success status';
+            } else {
+                statusEl.textContent = '❌ Content script not detected';
+                statusEl.parentElement.className = 'error status';
+            }
+        }, 1000);
+        
+        function testContentScript() {
+            console.log('🧪 Testing content script...');
+            if (window.nextupContentScript) {
+                console.log('✅ Content script functions available:', Object.keys(window.nextupContentScript));
+                alert('✅ Content script is working!');
+            } else {
+                console.error('❌ Content script not found');
+                alert('❌ Content script not loaded. Check the extension installation.');
+            }
+        }
+        
+        function testSidebarCreation() {
+            console.log('🧪 Testing sidebar creation...');
+            if (window.nextupContentScript) {
+                window.nextupContentScript.createSidebar();
+                console.log('✅ Sidebar creation attempted');
+            } else {
+                alert('❌ Content script not available');
+            }
+        }
+        
+        function testSidebarToggle() {
+            console.log('🧪 Testing sidebar toggle...');
+            if (window.nextupContentScript) {
+                window.nextupContentScript.toggleSidebar();
+                console.log('✅ Sidebar toggle attempted');
+            } else {
+                alert('❌ Content script not available');
+            }
+        }
+        
+        function clearConsole() {
+            console.clear();
+            console.log('🧹 Console cleared - NextUp test page ready');
+        }
+        
+        // Listen for messages from extension
+        window.addEventListener('message', (event) => {
+            if (event.data.action === 'closeSidebar') {
+                console.log('📨 Received close sidebar message');
+            }
+        });
+        
+        // Log page interactions
+        let clickCount = 0;
+        document.addEventListener('click', (event) => {
+            if (event.target.tagName === 'BUTTON') return; // Skip our test buttons
+            clickCount++;
+            if (clickCount % 5 === 0) {
+                console.log(`🖱️ Page clicked ${clickCount} times`);
+            }
+        });
+    </script>
+</body>
+</html>
