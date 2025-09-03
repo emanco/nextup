@@ -35,6 +35,11 @@
   let sidebarVisible = false;
   let shadowRoot = null;
   let isJiraPage = false;
+  
+  // Performance optimization: Cache assignee mappings
+  let assigneeMapCache = new Map();
+  let assigneeMapCacheTime = 0;
+  let currentFilteredAssignee = null;
 
   // Detect if current page is a JIRA board (Scrum/Kanban)
   function detectJiraPage() {
@@ -423,6 +428,24 @@
     if (wasJira !== isJiraPage) {
       console.log('🔄 JIRA status changed:', wasJira, '->', isJiraPage);
       updateJiraStatus();
+      
+      // If we switched to a JIRA page, preload assignee mapping for faster filtering
+      if (isJiraPage && !wasJira) {
+        setTimeout(() => preloadAssigneeMapping(), 1000); // Faster preload start
+      }
+    }
+  }
+  
+  // Preload assignee mapping for instant filtering performance
+  async function preloadAssigneeMapping() {
+    if (!isJiraPage) return;
+    
+    console.log('🚀 Preloading assignee mapping for instant filtering...');
+    try {
+      await buildAssigneeMapping(false); // Force fresh build
+      console.log('✅ Assignee mapping preloaded - filtering will be INSTANT');
+    } catch (error) {
+      console.log('⚠️ Failed to preload assignee mapping:', error);
     }
   }
 
@@ -785,8 +808,16 @@
     return false;
   }
   
-  // Build assignee name to ID mapping from available JIRA filters
-  async function buildAssigneeMapping() {
+  // Build assignee name to ID mapping from available JIRA filters (with caching)
+  async function buildAssigneeMapping(useCache = true) {
+    // Check cache first (valid for 2 minutes)
+    const cacheAge = Date.now() - assigneeMapCacheTime;
+    if (useCache && assigneeMapCache.size > 0 && cacheAge < 120000) {
+      console.log('📄 Using cached assignee mapping (', assigneeMapCache.size, 'entries,', Math.round(cacheAge/1000), 's old)');
+      return assigneeMapCache;
+    }
+    
+    console.log('🔄 Building fresh assignee mapping...');
     const assigneeMap = new Map();
     
     // Find the assignee filter section
@@ -880,7 +911,7 @@
         // Actually click the button to open dropdown
         showMoreButton.click();
         
-        // Wait for dropdown to appear and extract data
+        // Wait for dropdown to appear and extract data (reduced timeout)
         await new Promise(resolve => {
           setTimeout(() => {
             const newDropdown = document.querySelector('[role="menu"]');
@@ -933,7 +964,7 @@
               console.log('⚠️ Dropdown did not appear after clicking');
             }
             resolve();
-          }, 500); // Give more time for dropdown to load
+          }, 100); // Ultra-fast initial build
         });
         
       } catch (error) {
@@ -942,6 +973,12 @@
     }
     
     console.log('🗺️ Built assignee mapping with', assigneeMap.size, 'entries');
+    
+    // Cache the results
+    assigneeMapCache = assigneeMap;
+    assigneeMapCacheTime = Date.now();
+    console.log('💾 Cached assignee mapping for future use');
+    
     return assigneeMap;
   }
   
@@ -1102,8 +1139,8 @@
     }
   }
   
-  // Click assignee filter in JIRA UI to trigger internal navigation
-  async function clickAssigneeFilter(assigneeId, assigneeName) {
+  // Click assignee filter in JIRA UI to trigger internal navigation (optimized)
+  async function clickAssigneeFilter(assigneeId, assigneeName, skipClear = false) {
     console.log('🎯 Looking for assignee filter to click:', assigneeId);
     
     const filterSection = document.querySelector('[data-testid="filters.ui.filters.assignee.stateless.assignee-filter"]');
@@ -1112,17 +1149,33 @@
       return false;
     }
     
-    // First, clear any existing filters to ensure only one assignee
-    await clearExistingAssigneeFilters();
+    // Skip clearing if we're already on the right filter
+    if (!skipClear && currentFilteredAssignee !== assigneeId) {
+      await clearExistingAssigneeFilters();
+      
+      // For visible checkboxes, try immediate operation first
+      const immediateCheckbox = filterSection.querySelector(`input[name="assignee"][value="${assigneeId}"]`);
+      if (immediateCheckbox && !immediateCheckbox.checked) {
+        console.log('⚡ INSTANT visible filter click - no delay needed!');
+        immediateCheckbox.click();
+        currentFilteredAssignee = assigneeId;
+        return true;
+      }
+      
+      // Only add minimal delay if we need to check dropdown
+      await new Promise(resolve => requestAnimationFrame(resolve)); // Use rAF instead of setTimeout
+      
+    } else if (currentFilteredAssignee === assigneeId) {
+      console.log('✅ Already filtering by this assignee, skipping');
+      return true;
+    }
     
-    // Small delay to ensure clearing is complete
-    await new Promise(resolve => setTimeout(resolve, 200));
-    
-    // Method 1: Try to find in visible checkboxes (fieldset)
+    // Method 1: Try to find in visible checkboxes (fieldset) - double check after clearing
     const visibleCheckbox = filterSection.querySelector(`input[name="assignee"][value="${assigneeId}"]`);
     if (visibleCheckbox && !visibleCheckbox.checked) {
       console.log('✅ Found in visible filters, clicking checkbox');
       visibleCheckbox.click();
+      currentFilteredAssignee = assigneeId;
       return true;
     }
     
@@ -1134,7 +1187,7 @@
       console.log('📋 Opening dropdown to find assignee...');
       showMoreButton.click();
       
-      // Wait for dropdown and click the matching item
+      // Wait for dropdown and click the matching item - FASTER
       return new Promise(resolve => {
         setTimeout(() => {
           const dropdown = document.querySelector('[role="menu"]');
@@ -1143,13 +1196,14 @@
             if (menuItem) {
               console.log('✅ Found in dropdown, clicking menu item');
               menuItem.click();
+              currentFilteredAssignee = assigneeId;
               
-              // Close dropdown by clicking outside (on header or body)
+              // Close dropdown by clicking outside (on header or body) - IMMEDIATE
               setTimeout(() => {
                 const header = document.querySelector('header') || document.querySelector('.ghx-header') || document.body;
                 console.log('🔄 Closing dropdown by clicking outside');
                 header.click();
-              }, 100);
+              }, 10); // Ultra-fast close
               
               resolve(true);
             } else {
@@ -1163,7 +1217,7 @@
             console.log('❌ Dropdown did not open');
             resolve(false);
           }
-        }, 300);
+        }, 150); // Reduced dropdown wait time
       });
     }
     
@@ -1176,7 +1230,8 @@
     const filterSection = document.querySelector('[data-testid="filters.ui.filters.assignee.stateless.assignee-filter"]');
     if (!filterSection) return;
     
-    console.log('🧹 Clearing all existing assignee filters...');
+    console.log('🧹 COMPREHENSIVE clearing of ALL existing assignee filters...');
+    currentFilteredAssignee = null;
     
     // Debug: Show all assignee inputs
     const allInputs = filterSection.querySelectorAll('input[name="assignee"]');
@@ -1214,7 +1269,7 @@
       console.log('📋 Opening dropdown to check for selected filters...');
       showMoreButton.click();
       
-      // Wait for dropdown and clear any selected items
+      // Wait for dropdown and clear any selected items - FASTER
       await new Promise(resolve => {
         setTimeout(() => {
           const dropdown = document.querySelector('[role="menu"]');
@@ -1229,13 +1284,13 @@
                 item.click();
               });
               
-              // Close dropdown after clearing
+              // Close dropdown after clearing - IMMEDIATE
               setTimeout(() => {
                 const header = document.querySelector('header') || document.querySelector('.ghx-header') || document.body;
                 console.log('🔄 Closing dropdown after clearing filters');
                 header.click();
                 resolve();
-              }, 150);
+              }, 25); // Ultra-fast close
             } else {
               console.log('✅ No dropdown filters found to clear');
               // Close dropdown since no clearing was needed
@@ -1247,26 +1302,33 @@
             console.log('⚠️ Dropdown did not open');
             resolve();
           }
-        }, 300);
+        }, 150); // Faster dropdown clearing
       });
     } else {
       console.log('ℹ️ No dropdown button found');
     }
     
-    console.log('✅ Finished clearing existing assignee filters');
+    console.log('✅ COMPREHENSIVE filter clearing complete - board should show ALL unfiltered issues');
+    console.log('🎯 Filter state reset: no assignee filters active, showing complete board view');
   }
 
-  // Filter JIRA board using UI clicking (triggers internal navigation!)
+  // Filter JIRA board using UI clicking (triggers internal navigation!) - OPTIMIZED
   async function filterJiraBoardBySpeaker(speakerName) {
     if (!isJiraPage || !speakerName) {
       clearJiraFiltering();
       return;
     }
     
-    console.log('🎯 Using URL navigation to filter JIRA board for speaker:', speakerName);
+    console.log('🎯 FAST filtering JIRA board for speaker:', speakerName);
     
-    // Build mapping of assignee names to IDs (now async to handle dropdown)
-    const assigneeMap = await buildAssigneeMapping();
+    // Use cached mapping first, build if needed
+    let assigneeMap = assigneeMapCache;
+    if (assigneeMap.size === 0 || (Date.now() - assigneeMapCacheTime) > 120000) {
+      console.log('📄 Cache miss, building assignee mapping...');
+      assigneeMap = await buildAssigneeMapping();
+    } else {
+      console.log('⚡ Using cached assignee mapping - INSTANT filtering!');
+    }
     
     // Find matching assignee ID
     let matchingAssigneeId = null;
@@ -1288,7 +1350,10 @@
     } else {
       console.log('⚠️ No matching assignee found for:', speakerName);
       console.log('Available assignees:', Array.from(assigneeMap.keys()));
-      console.log('ℹ️ Try adding the speaker to your team with the exact name as shown in JIRA');
+      console.log('🔄 Clearing all filters to show unfiltered board');
+      
+      // Clear all filters to show the complete unfiltered board
+      await clearJiraFiltering();
     }
   }
   
@@ -1300,13 +1365,16 @@
   // Now using direct UI clicking instead of URL navigation
   // This triggers JIRA's internal navigation properly
   
-  // Clear JIRA board filtering by clicking UI elements
+  // Clear JIRA board filtering by clicking UI elements - COMPREHENSIVE RESET
   async function clearJiraFiltering() {
     if (!isJiraPage) return;
     
-    console.log('🔄 Clearing JIRA assignee filters via UI clicking...');
+    console.log('🔄 COMPREHENSIVE JIRA filter reset - clearing ALL filters to show unfiltered board...');
     
-    // Use the same function we created above
+    // Reset our tracking
+    currentFilteredAssignee = null;
+    
+    // Use our comprehensive clearing function
     await clearExistingAssigneeFilters();
     
     // Also remove any visual styling we might have added
@@ -1315,7 +1383,7 @@
       element.classList.remove('nextup-filtered-out', 'nextup-speaker-match');
     });
     
-    console.log('✅ JIRA filtering cleared - showing all issues');
+    console.log('✅ JIRA completely reset - showing full unfiltered board with all issues');
   }
   
   // Add CSS styles for filtering
@@ -1371,6 +1439,11 @@
 
   // Initial JIRA detection
   detectJiraPage();
+  
+  // Preload assignee mapping if we're on a JIRA page
+  if (isJiraPage) {
+    setTimeout(() => preloadAssigneeMapping(), 1500); // Faster initial preload
+  }
   
   // Periodic JIRA status check for dynamic content
   setInterval(recheckJiraStatus, 5000); // Check every 5 seconds

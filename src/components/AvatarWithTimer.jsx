@@ -27,6 +27,24 @@ export function AvatarWithTimer({
     }
   }, [timerState?.shouldPause, timer.isRunning]);
 
+  // Handle external reset commands
+  React.useEffect(() => {
+    if (timerState?.shouldReset) {
+      timer.reset(defaultMinutes);
+    }
+  }, [timerState?.shouldReset, defaultMinutes]);
+
+  // Handle external complete commands
+  React.useEffect(() => {
+    if (timerState?.shouldComplete) {
+      console.log(`🔄 Timer ${memberId} received shouldComplete command. isRunning: ${timer.isRunning}, timeLeft: ${timer.timeLeft}`);
+      if (timer.isRunning || timer.timeLeft > 0) {
+        console.log(`✅ Calling complete() for timer ${memberId}`);
+        timer.complete();
+      }
+    }
+  }, [timerState?.shouldComplete, timer.isRunning, timer.timeLeft, memberId]);
+
   // Handle external start commands
   React.useEffect(() => {
     if (timerState?.shouldStart && !timer.isRunning) {
@@ -39,11 +57,12 @@ export function AvatarWithTimer({
       onTimerChangeRef.current(memberId, {
         isRunning: timer.isRunning,
         isOvertime: timer.isOvertime,
+        isCompleting: timer.isCompleting,
         timeLeft: timer.timeLeft,
         formattedTime: timer.formatTime(),
       });
     }
-  }, [timer.isRunning, timer.isOvertime, timer.timeLeft, memberId]);
+  }, [timer.isRunning, timer.isOvertime, timer.isCompleting, timer.timeLeft, memberId]);
 
   const getInitials = (name) => {
     const words = name.trim().split(' ').filter(word => word.length > 0);

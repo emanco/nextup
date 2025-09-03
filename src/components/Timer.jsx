@@ -25,6 +25,13 @@ export function Timer({ memberId, onTimerChange, timerState, isCurrentSpeaker = 
     }
   }, [timerState?.shouldReset, defaultMinutes]);
 
+  // Handle external complete commands
+  React.useEffect(() => {
+    if (timerState?.shouldComplete && timer.isRunning) {
+      timer.complete();
+    }
+  }, [timerState?.shouldComplete, timer.isRunning]);
+
   // Handle external start commands
   React.useEffect(() => {
     if (timerState?.shouldStart && !timer.isRunning) {
@@ -37,11 +44,12 @@ export function Timer({ memberId, onTimerChange, timerState, isCurrentSpeaker = 
       onTimerChangeRef.current(memberId, {
         isRunning: timer.isRunning,
         isOvertime: timer.isOvertime,
+        isCompleting: timer.isCompleting,
         timeLeft: timer.timeLeft,
         formattedTime: timer.formatTime(),
       });
     }
-  }, [timer.isRunning, timer.isOvertime, timer.timeLeft, memberId]);
+  }, [timer.isRunning, timer.isOvertime, timer.isCompleting, timer.timeLeft, memberId]);
 
   const getTimerColor = () => {
     if (timer.isOvertime) return '#dc2626'; // red

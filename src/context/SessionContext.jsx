@@ -32,19 +32,30 @@ export function SessionProvider({ children }) {
       iceBreaker: null,
     });
     
-    // Reset all timers by setting shouldReset flag
+    // First pause all running timers to ensure they stop
     setMemberTimers(prev => {
-      const resetTimers = {};
+      const pausedTimers = {};
       Object.keys(prev).forEach(memberId => {
-        resetTimers[memberId] = { shouldReset: true };
+        pausedTimers[memberId] = { ...prev[memberId], shouldPause: true };
       });
-      return resetTimers;
+      return pausedTimers;
     });
     
-    // Clear the reset flags after timers respond
+    // Then reset all timers after a brief delay to ensure pause takes effect
     setTimeout(() => {
-      setMemberTimers({});
-    }, 200);
+      setMemberTimers(prev => {
+        const resetTimers = {};
+        Object.keys(prev).forEach(memberId => {
+          resetTimers[memberId] = { shouldReset: true };
+        });
+        return resetTimers;
+      });
+      
+      // Clear all timer flags after reset completes
+      setTimeout(() => {
+        setMemberTimers({});
+      }, 200);
+    }, 100);
   }, [setSessionData]);
 
   // Auto-reset daily
@@ -88,8 +99,8 @@ export function SessionProvider({ children }) {
   };
 
   const selectNextSpeaker = (teamMembers) => {
-    // First, pause all running timers
-    pauseAllTimers();
+    // First, complete all running timers with animation
+    completeAllTimers();
 
     // Mark previous speaker as completed FIRST if there was one
     let updatedCompletedMembers = [...sessionData.completedMembers];
@@ -190,6 +201,38 @@ export function SessionProvider({ children }) {
     }, 100);
   };
 
+  const completeAllTimers = () => {
+    console.log('🎯 completeAllTimers called');
+    setMemberTimers(prev => {
+      const updated = {};
+      console.log('📊 Current member timers:', prev);
+      Object.keys(prev).forEach(memberId => {
+        if (prev[memberId] && (prev[memberId].isRunning || prev[memberId].timeLeft > 0)) {
+          console.log(`⏰ Setting shouldComplete for member ${memberId}:`, prev[memberId]);
+          updated[memberId] = { ...prev[memberId], shouldComplete: true };
+        } else {
+          updated[memberId] = prev[memberId];
+        }
+      });
+      console.log('📊 Updated member timers:', updated);
+      return updated;
+    });
+
+    // Clear the shouldComplete flag after animation completes
+    setTimeout(() => {
+      setMemberTimers(prev => {
+        const updated = {};
+        Object.keys(prev).forEach(memberId => {
+          if (prev[memberId]) {
+            const { shouldComplete, ...rest } = prev[memberId];
+            updated[memberId] = rest;
+          }
+        });
+        return updated;
+      });
+    }, 1000); // Wait longer for completion animation
+  };
+
   const getRemainingMembersCount = (teamMembers) => {
     const availableMembers = teamMembers.filter(member => member.isAvailable);
     const completedAvailableMembers = sessionData.completedMembers.filter(completedId => 
@@ -245,6 +288,7 @@ export function SessionProvider({ children }) {
       setMemberTimer,
       getMemberTimer,
       pauseAllTimers,
+      completeAllTimers,
       getRemainingMembersCount,
     }}>
       {children}
