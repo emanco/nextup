@@ -95,7 +95,7 @@ export function StandupTable() {
                       ) : iceBreaker ? (
                         <Crown size={16} className="text-yellow-500" />
                       ) : currentSpeaker ? (
-                        <Mic size={16} className="text-blue-600" />
+                        <Mic size={16} style={{color: '#0d0c22'}} />
                       ) : member.isAvailable ? (
                         <User size={16} />
                       ) : (

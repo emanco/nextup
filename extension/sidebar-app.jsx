@@ -120,6 +120,53 @@ class ErrorBoundary extends React.Component {
   }
 }
 
+// App wrapper to provide speaker name resolution
+function AppWithSpeakerResolver() {
+  const [teamMembers, setTeamMembers] = React.useState([]);
+  
+  // Global function to get speaker name by ID
+  React.useEffect(() => {
+    window.nextupGetSpeakerName = (speakerId) => {
+      const member = teamMembers.find(m => m.id === speakerId);
+      return member ? member.name : null;
+    };
+    
+    return () => {
+      delete window.nextupGetSpeakerName;
+    };
+  }, [teamMembers]);
+  
+  // Listen for team data updates
+  React.useEffect(() => {
+    const handleStorageChange = () => {
+      try {
+        const savedTeam = localStorage.getItem('team-members');
+        if (savedTeam) {
+          setTeamMembers(JSON.parse(savedTeam));
+        }
+      } catch (error) {
+        console.error('Error loading team data:', error);
+      }
+    };
+    
+    // Initial load
+    handleStorageChange();
+    
+    // Listen for changes
+    window.addEventListener('storage', handleStorageChange);
+    
+    // Poll for changes (in case storage events don't fire)
+    const interval = setInterval(handleStorageChange, 1000);
+    
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
+  }, []);
+  
+  return <App />;
+}
+
 // Initialize React app with error handling
 console.log('🎯 Initializing NextUp sidebar React app...');
 
@@ -129,7 +176,7 @@ if (root) {
     ReactDOM.createRoot(root).render(
       <React.StrictMode>
         <ErrorBoundary>
-          <App />
+          <AppWithSpeakerResolver />
         </ErrorBoundary>
       </React.StrictMode>
     );

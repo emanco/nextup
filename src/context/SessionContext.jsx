@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { useLocalStorage } from '../hooks/useLocalStorage';
 import { useDailyReset } from '../hooks/useDailyReset';
 import { useTeamRotation } from '../hooks/useTeamRotation';
@@ -31,7 +31,20 @@ export function SessionProvider({ children }) {
       sessionStarted: false,
       iceBreaker: null,
     });
-    setMemberTimers({});
+    
+    // Reset all timers by setting shouldReset flag
+    setMemberTimers(prev => {
+      const resetTimers = {};
+      Object.keys(prev).forEach(memberId => {
+        resetTimers[memberId] = { shouldReset: true };
+      });
+      return resetTimers;
+    });
+    
+    // Clear the reset flags after timers respond
+    setTimeout(() => {
+      setMemberTimers({});
+    }, 200);
   }, [setSessionData]);
 
   // Auto-reset daily
@@ -184,6 +197,40 @@ export function SessionProvider({ children }) {
     );
     return availableMembers.length - completedAvailableMembers.length;
   };
+
+  // Effect to notify content script about speaker changes for JIRA filtering
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.parent) {
+      try {
+        const currentSpeakerId = sessionData.currentSpeaker;
+        
+        // Send message to parent window (content script)
+        window.parent.postMessage({
+          action: 'speakerChanged',
+          speakerId: currentSpeakerId,
+          speakerName: currentSpeakerId // Pass ID for now, content script will resolve name
+        }, '*');
+        
+        console.log('📤 Sent speaker change to content script:', currentSpeakerId);
+      } catch (error) {
+        // Silently ignore errors (normal when running standalone)
+      }
+    }
+  }, [sessionData.currentSpeaker]);
+
+  // Effect to notify when session ends
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.parent && sessionData.isActive === false) {
+      try {
+        window.parent.postMessage({
+          action: 'sessionEnded'
+        }, '*');
+        console.log('📤 Sent session ended to content script');
+      } catch (error) {
+        // Silently ignore errors (normal when running standalone)
+      }
+    }
+  }, [sessionData.isActive]);
 
   return (
     <SessionContext.Provider value={{
