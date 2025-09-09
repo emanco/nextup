@@ -2,7 +2,7 @@ import React, { useCallback } from 'react';
 import { useTeam } from '../../context/TeamContext';
 import { useSession } from '../../context/SessionContext';
 import { AvatarWithTimer } from '../../components/AvatarWithTimer';
-import { Crown, UserCheck, UserX, User, Mic } from 'lucide-react';
+import { UserCheck, UserX, User, Mic } from 'lucide-react';
 
 export function StandupTable() {
   const { teamMembers, toggleAvailability, generateAvatarColor } = useTeam();
@@ -93,7 +93,7 @@ export function StandupTable() {
                       {completed ? (
                         <UserCheck size={16} className="text-gray-400" />
                       ) : iceBreaker ? (
-                        <Crown size={16} className="text-yellow-500" />
+                        <Mic size={16} style={{color: '#0d0c22'}} />
                       ) : currentSpeaker ? (
                         <Mic size={16} style={{color: '#0d0c22'}} />
                       ) : member.isAvailable ? (
