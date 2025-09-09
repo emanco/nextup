@@ -196,9 +196,11 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            height: 48px;
             margin-bottom: 12px;
-            padding: 6px 8px;
+            padding: 0 16px;
             border-bottom: 1px solid #e2e8f0;
+            box-sizing: border-box;
           }
           
           .sidebar-title {
@@ -378,6 +380,31 @@
     });
   }
 
+  // Viewport and layout calculation utilities
+  function getViewportDimensions() {
+    return {
+      width: window.innerWidth,
+      height: window.innerHeight,
+      documentWidth: document.documentElement.clientWidth,
+      documentHeight: document.documentElement.clientHeight,
+      bodyWidth: document.body.clientWidth,
+      bodyHeight: document.body.clientHeight
+    };
+  }
+
+  function calculateOptimalSidebarWidth(hasCollision = false) {
+    const viewport = getViewportDimensions();
+    const baseWidth = hasCollision ? 320 : 400;
+    
+    // Ensure sidebar doesn't take more than 40% of viewport on smaller screens
+    const maxAllowedWidth = Math.floor(viewport.width * 0.4);
+    const optimalWidth = Math.min(baseWidth, maxAllowedWidth);
+    
+    // Minimum width constraint
+    const minWidth = 280;
+    return Math.max(optimalWidth, minWidth);
+  }
+
   function detectCollisions() {
     // Check for common sidebar/fixed elements that might collide
     const potentialCollisions = [
@@ -402,6 +429,39 @@
     });
     
     return hasCollision;
+  }
+
+  // Handle window resize events to adjust sidebar and content accordingly
+  function handleWindowResize() {
+    if (sidebarVisible && sidebarContainer) {
+      console.log('🔄 Window resized, adjusting sidebar layout...');
+      
+      // Recalculate dimensions
+      const hasCollision = detectCollisions();
+      const newSidebarWidth = calculateOptimalSidebarWidth(hasCollision);
+      const newViewportWidth = window.innerWidth;
+      const newAdjustedContentWidth = newViewportWidth - newSidebarWidth;
+      
+      // Update sidebar width
+      sidebarContainer.style.width = newSidebarWidth + 'px';
+      
+      // Update content adjustments
+      document.body.style.marginRight = newSidebarWidth + 'px';
+      document.body.style.maxWidth = newAdjustedContentWidth + 'px';
+      document.documentElement.style.width = newAdjustedContentWidth + 'px';
+      
+      // Update layout containers
+      const elementsWithOriginalStyles = document.querySelectorAll('[data-nextup-original-style]');
+      elementsWithOriginalStyles.forEach(element => {
+        element.style.maxWidth = newAdjustedContentWidth + 'px';
+      });
+      
+      console.log('📐 Layout adjusted for new window size:', {
+        windowWidth: newViewportWidth,
+        sidebarWidth: newSidebarWidth,
+        contentWidth: newAdjustedContentWidth
+      });
+    }
   }
 
   // Update JIRA status in sidebar
@@ -456,21 +516,83 @@
     console.log('👁️ Showing NextUp sidebar...');
     if (!sidebarContainer) await createSidebar();
     
-    // Check for collisions and adjust if necessary
+    // Check for collisions and calculate optimal sidebar width
     const hasCollision = detectCollisions();
-    const sidebarWidth = hasCollision ? 320 : 400;
-    console.log('📏 Sidebar width:', sidebarWidth, 'px (collision detected:', hasCollision, ')');
+    const calculatedWidth = calculateOptimalSidebarWidth(hasCollision);
+    console.log('📏 Calculated sidebar width:', calculatedWidth, 'px (collision detected:', hasCollision, ')');
     
-    sidebarContainer.style.width = sidebarWidth + 'px';
+    sidebarContainer.style.width = calculatedWidth + 'px';
     sidebarContainer.style.right = '0px';
     sidebarContainer.classList.add('visible');
     sidebarVisible = true;
     
-    // Add body class and padding to prevent content overlap
+    // Get the actual applied width from the DOM to ensure accuracy
+    const actualSidebarWidth = sidebarContainer.getBoundingClientRect().width;
+    console.log('📐 Actual sidebar width from DOM:', actualSidebarWidth, 'px');
+    
+    // Enhanced viewport and content resizing
+    const viewport = getViewportDimensions();
+    const adjustedContentWidth = viewport.width - actualSidebarWidth;
+    
+    console.log('🔍 Width calculation debug:', {
+      viewportWidth: viewport.width,
+      calculatedSidebarWidth: calculatedWidth,
+      actualSidebarWidth: actualSidebarWidth,
+      adjustedContentWidth: adjustedContentWidth
+    });
+    
+    // Add body class and comprehensive layout adjustments
     document.body.classList.add('nextup-sidebar-open');
     document.body.classList.add('nextup-sidebar-transitioning');
-    document.body.style.marginRight = sidebarWidth + 'px';
-    document.body.style.transition = 'margin-right 0.3s ease-in-out';
+    
+    // Apply viewport and content adjustments using actual sidebar width
+    document.body.style.marginRight = actualSidebarWidth + 'px';
+    document.body.style.transition = 'margin-right 0.3s ease-in-out, max-width 0.3s ease-in-out';
+    document.body.style.maxWidth = adjustedContentWidth + 'px';
+    
+    // Adjust document root for better viewport handling
+    document.documentElement.style.transition = 'width 0.3s ease-in-out';
+    document.documentElement.style.width = adjustedContentWidth + 'px';
+    
+    // Target common layout containers for better compatibility
+    const layoutContainers = [
+      'main', '#main', '.main', '.main-content', '#content', '.content',
+      '.container', '.wrapper', '.page-wrapper', '[role="main"]'
+    ];
+    
+    layoutContainers.forEach(selector => {
+      const elements = document.querySelectorAll(selector);
+      elements.forEach(element => {
+        if (element && !element.hasAttribute('data-nextup-original-style')) {
+          // Store original styles for restoration
+          element.setAttribute('data-nextup-original-style', element.style.cssText || '');
+          element.style.transition = 'max-width 0.3s ease-in-out, width 0.3s ease-in-out';
+          element.style.maxWidth = adjustedContentWidth + 'px';
+          
+          // Prevent horizontal overflow
+          if (!element.style.overflowX) {
+            element.style.overflowX = 'hidden';
+          }
+        }
+      });
+    });
+    
+    // Add meta viewport adjustment for better mobile handling
+    let viewportMeta = document.querySelector('meta[name="viewport"]');
+    if (viewportMeta) {
+      viewportMeta.setAttribute('data-nextup-original-content', viewportMeta.content);
+      const currentContent = viewportMeta.content;
+      const hasWidth = currentContent.includes('width=');
+      if (!hasWidth) {
+        viewportMeta.content = currentContent + ', width=' + adjustedContentWidth;
+      }
+    }
+    
+    console.log('📐 Viewport adjusted:', {
+      originalWidth: viewport.width,
+      sidebarWidth: actualSidebarWidth,
+      adjustedContentWidth: adjustedContentWidth
+    });
     
     // Remove transition class after animation
     setTimeout(() => {
@@ -491,14 +613,44 @@
     sidebarContainer.classList.remove('visible');
     sidebarVisible = false;
     
-    // Remove body classes and padding
+    // Restore viewport and content layout
     document.body.classList.remove('nextup-sidebar-open');
     document.body.classList.add('nextup-sidebar-transitioning');
-    document.body.style.marginRight = '0px';
     
-    // Remove transition class after animation
+    // Reset body styles
+    document.body.style.marginRight = '0px';
+    document.body.style.maxWidth = '';
+    document.body.style.transition = 'margin-right 0.3s ease-in-out, max-width 0.3s ease-in-out';
+    
+    // Reset document root styles
+    document.documentElement.style.width = '';
+    document.documentElement.style.transition = 'width 0.3s ease-in-out';
+    
+    // Restore layout containers to original state
+    const elementsWithOriginalStyles = document.querySelectorAll('[data-nextup-original-style]');
+    elementsWithOriginalStyles.forEach(element => {
+      const originalStyle = element.getAttribute('data-nextup-original-style');
+      element.style.cssText = originalStyle;
+      element.removeAttribute('data-nextup-original-style');
+    });
+    
+    // Restore meta viewport if it was modified
+    let viewportMeta = document.querySelector('meta[name="viewport"][data-nextup-original-content]');
+    if (viewportMeta) {
+      const originalContent = viewportMeta.getAttribute('data-nextup-original-content');
+      viewportMeta.content = originalContent;
+      viewportMeta.removeAttribute('data-nextup-original-content');
+    }
+    
+    console.log('📐 Viewport restored to original state');
+    
+    // Remove transition class after animation and clean up styles
     setTimeout(() => {
       document.body.classList.remove('nextup-sidebar-transitioning');
+      
+      // Clean up transition styles after animation completes
+      document.body.style.transition = '';
+      document.documentElement.style.transition = '';
     }, 300);
     
     // Notify background script
@@ -1465,5 +1617,15 @@
   
   // Periodic JIRA status check for dynamic content
   setInterval(recheckJiraStatus, 5000); // Check every 5 seconds
+
+  // Add window resize listener for responsive sidebar behavior
+  let resizeTimeout;
+  window.addEventListener('resize', () => {
+    // Debounce resize events to avoid excessive calculations
+    clearTimeout(resizeTimeout);
+    resizeTimeout = setTimeout(handleWindowResize, 150);
+  });
+
+  console.log('🎛️ Window resize listener added for responsive sidebar behavior');
 
 })();
