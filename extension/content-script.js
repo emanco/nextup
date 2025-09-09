@@ -104,6 +104,9 @@
         hasSprintInfo, 
         hasBacklogInfo 
       });
+      
+      // Inject CSS to hide dropdowns when JIRA is detected
+      addJiraFilteringStyles();
     } else if (!detected && isJiraPage) {
       console.log('❌ No longer on JIRA Board');
     }
@@ -1403,6 +1406,21 @@
         filter: none !important;
         box-shadow: 0 0 0 2px #0891b2 !important;
         transition: all 0.3s ease !important;
+      }
+      
+      /* Hide JIRA assignee dropdowns to prevent UI flashing */
+      [role="menu"] {
+        display: none !important;
+      }
+      
+      /* Additional specific dropdown selectors for JIRA assignee filters */
+      [data-testid*="assignee"] [role="menu"],
+      [data-testid*="filters"] [role="menu"],
+      .assignee-dropdown [role="menu"],
+      div[role="menu"][style*="position: absolute"] {
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
       }
     `;
     document.head.appendChild(styles);
