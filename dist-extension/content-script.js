@@ -557,7 +557,7 @@
     // Target common layout containers for better compatibility
     const layoutContainers = [
       'main', '#main', '.main', '.main-content', '#content', '.content',
-      '.container', '.wrapper', '.page-wrapper', '[role="main"]'
+      '.container', '.wrapper', '.page-wrapper', '[role="main"]', '.issue.views.issue-details.issue-modal.modal-dialog--blanket'
     ];
     
     layoutContainers.forEach(selector => {
@@ -774,7 +774,9 @@
     clearJiraFiltering,
     findJiraIssues,
     debugJiraStructure,
-    extractAssigneeName
+    extractAssigneeName,
+    hideAssigneeDropdowns,
+    restoreAssigneeDropdowns
   };
   
   // JIRA Board Filtering Functions
@@ -1063,6 +1065,9 @@
       console.log('🔍 Temporarily opening dropdown to read all assignees...');
       
       try {
+        // Hide dropdowns during automated operation
+        hideAssigneeDropdowns();
+        
         // Actually click the button to open dropdown
         showMoreButton.click();
         
@@ -1115,8 +1120,14 @@
               console.log('🔄 Closing dropdown...');
               const header = document.querySelector('header') || document.querySelector('.ghx-header') || document.body;
               header.click();
+              
+              // Restore dropdown visibility after operation completes
+              setTimeout(() => {
+                restoreAssigneeDropdowns();
+              }, 50);
             } else {
               console.log('⚠️ Dropdown did not appear after clicking');
+              restoreAssigneeDropdowns(); // Restore immediately if dropdown didn't appear
             }
             resolve();
           }, 100); // Ultra-fast initial build
@@ -1124,6 +1135,7 @@
         
       } catch (error) {
         console.log('⚠️ Error opening dropdown:', error);
+        restoreAssigneeDropdowns(); // Restore on error
       }
     }
     
@@ -1340,6 +1352,7 @@
     
     if (showMoreButton) {
       console.log('📋 Opening dropdown to find assignee...');
+      hideAssigneeDropdowns(); // Hide dropdowns during automated operation
       showMoreButton.click();
       
       // Wait for dropdown and click the matching item - FASTER
@@ -1358,6 +1371,11 @@
                 const header = document.querySelector('header') || document.querySelector('.ghx-header') || document.body;
                 console.log('🔄 Closing dropdown by clicking outside');
                 header.click();
+                
+                // Restore dropdown visibility after operation completes
+                setTimeout(() => {
+                  restoreAssigneeDropdowns();
+                }, 50);
               }, 10); // Ultra-fast close
               
               resolve(true);
@@ -1366,10 +1384,17 @@
               // Close dropdown by clicking outside
               const header = document.querySelector('header') || document.querySelector('.ghx-header') || document.body;
               header.click();
+              
+              // Restore dropdown visibility after operation completes
+              setTimeout(() => {
+                restoreAssigneeDropdowns();
+              }, 50);
+              
               resolve(false);
             }
           } else {
             console.log('❌ Dropdown did not open');
+            restoreAssigneeDropdowns(); // Restore immediately if dropdown didn't open
             resolve(false);
           }
         }, 150); // Reduced dropdown wait time
@@ -1422,6 +1447,7 @@
     if (showMoreButton) {
       // Open dropdown to check for selected items
       console.log('📋 Opening dropdown to check for selected filters...');
+      hideAssigneeDropdowns(); // Hide dropdowns during automated operation
       showMoreButton.click();
       
       // Wait for dropdown and clear any selected items - FASTER
@@ -1444,17 +1470,28 @@
                 const header = document.querySelector('header') || document.querySelector('.ghx-header') || document.body;
                 console.log('🔄 Closing dropdown after clearing filters');
                 header.click();
-                resolve();
+                
+                // Restore dropdown visibility after operation completes
+                setTimeout(() => {
+                  restoreAssigneeDropdowns();
+                  resolve();
+                }, 50);
               }, 25); // Ultra-fast close
             } else {
               console.log('✅ No dropdown filters found to clear');
               // Close dropdown since no clearing was needed
               const header = document.querySelector('header') || document.querySelector('.ghx-header') || document.body;
               header.click();
-              resolve();
+              
+              // Restore dropdown visibility after operation completes
+              setTimeout(() => {
+                restoreAssigneeDropdowns();
+                resolve();
+              }, 50);
             }
           } else {
             console.log('⚠️ Dropdown did not open');
+            restoreAssigneeDropdowns(); // Restore immediately if dropdown didn't open
             resolve();
           }
         }, 150); // Faster dropdown clearing
@@ -1560,22 +1597,70 @@
         transition: all 0.3s ease !important;
       }
       
-      /* Hide JIRA assignee dropdowns to prevent UI flashing */
-      [role="menu"] {
-        display: none !important;
-      }
-      
-      /* Additional specific dropdown selectors for JIRA assignee filters */
-      [data-testid*="assignee"] [role="menu"],
-      [data-testid*="filters"] [role="menu"],
-      .assignee-dropdown [role="menu"],
-      div[role="menu"][style*="position: absolute"] {
-        visibility: hidden !important;
+      /* Hide assignee dropdowns when nextup-hide-dropdowns class is present */
+      .atlaskit-portal-container.nextup-hide-dropdowns .atlaskit-portal {
         opacity: 0 !important;
         pointer-events: none !important;
       }
+      
+      /* Always ensure swimlane switch dropdown remains visible */
+      [data-testid="software-board.header.controls-bar.swimlane-switch"] div[role="menu"] {
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+      }
+      
+      /* Override hiding for swimlane switch even when parent has hiding class */
+      .atlaskit-portal-container.nextup-hide-dropdowns [data-testid="software-board.header.controls-bar.swimlane-switch"] .atlaskit-portal {
+        opacity: 1 !important;
+        pointer-events: auto !important;
+      }
     `;
     document.head.appendChild(styles);
+  }
+
+  // Dynamic dropdown hiding functions for temporary UI flash prevention
+  function hideAssigneeDropdowns() {
+    // Add hiding class to all atlaskit-portal-container elements
+    const portalContainers = document.querySelectorAll('.atlaskit-portal-container');
+    let hiddenCount = 0;
+    
+    portalContainers.forEach(container => {
+      // Skip if this container is for swimlane switch (it should remain visible)
+      const swimlaneContainer = container.closest('[data-testid="software-board.header.controls-bar.swimlane-switch"]') ||
+                               container.querySelector('[data-testid="software-board.header.controls-bar.swimlane-switch"]');
+      
+      if (swimlaneContainer) {
+        console.log('⚪ Skipping swimlane switch portal container (should remain visible for users)');
+        return;
+      }
+      
+      container.classList.add('nextup-hide-dropdowns');
+      container.setAttribute('data-nextup-dropdown-hidden', 'true');
+      hiddenCount++;
+    });
+    
+    if (hiddenCount > 0) {
+      console.log(`🙈 Added hiding class to ${hiddenCount} portal containers for automated operation`);
+    }
+  }
+
+  function restoreAssigneeDropdowns(delay = 500) {
+    setTimeout(() => {
+      const hiddenElements = document.querySelectorAll('[data-nextup-dropdown-hidden]');
+      let restoredCount = 0;
+      
+      hiddenElements.forEach(element => {
+        element.classList.remove('nextup-hide-dropdowns');
+        element.removeAttribute('data-nextup-dropdown-hidden');
+        restoredCount++;
+      });
+      
+      if (restoredCount > 0) {
+        console.log(`👁️ Removed hiding class from ${restoredCount} portal containers for normal user interaction`);
+      }
+    }, delay);
   }
 
   console.log('✅ NextUp content script initialization complete');
