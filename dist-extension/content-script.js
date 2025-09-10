@@ -193,6 +193,8 @@
           }
           
           .sidebar-header {
+            position: sticky;
+            top: 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -201,6 +203,8 @@
             padding: 0 16px;
             border-bottom: 1px solid #e2e8f0;
             box-sizing: border-box;
+            background: #f8fafc;
+            z-index: 1001;
           }
           
           .sidebar-title {
@@ -228,34 +232,8 @@
           }
           
           #nextup-root {
-            height: calc(100vh - 100px);
-            padding-bottom: 50px;
-          }
-          
-          .jira-status {
-            position: absolute;
-            bottom: 8px;
-            left: 8px;
-            right: 8px;
-            background: #e0f2fe;
-            border: 1px solid #0891b2;
-            border-radius: 6px;
-            padding: 8px 12px;
-            font-size: 12px;
-            color: #0c4a6e;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-            z-index: 1000;
-          }
-          
-          .jira-status.hidden {
-            display: none;
-          }
-          
-          .jira-icon {
-            font-size: 14px;
+            height: calc(100vh - 60px);
+            padding-bottom: 16px;
           }
         </style>
       </head>
@@ -271,37 +249,24 @@
           </div>
         </div>
         
-        <div id="jira-status" class="jira-status hidden">
-          <span class="jira-icon">📋</span>
-          <span>JIRA Board detected - Sprint integration available</span>
-        </div>
-        
         <script type="module" src="${chrome.runtime.getURL('sidebar-app.js')}"></script>
         <script>
-          // Update JIRA status from parent window
+          // Update JIRA status from parent window (UI removed, keeping logging for debugging)
           window.addEventListener('message', (event) => {
             console.log('📨 Iframe received message:', event.data);
             if (event.data.action === 'updateJiraStatus') {
-              const statusElement = document.getElementById('jira-status');
-              console.log('🎯 Updating JIRA status element:', statusElement, 'isJira:', event.data.isJira);
-              if (statusElement) {
-                if (event.data.isJira) {
-                  statusElement.classList.remove('hidden');
-                  console.log('✅ JIRA status shown');
-                } else {
-                  statusElement.classList.add('hidden');
-                  console.log('❌ JIRA status hidden');
-                }
+              console.log('🎯 JIRA status update (UI removed):', 'isJira:', event.data.isJira);
+              if (event.data.isJira) {
+                console.log('✅ JIRA board detected');
               } else {
-                console.error('❌ JIRA status element not found!');
+                console.log('❌ Not on JIRA board');
               }
             }
           });
           
-          // Debug: Check if JIRA status element exists
+          // Debug: JIRA status element removed, logging only
           document.addEventListener('DOMContentLoaded', () => {
-            const statusElement = document.getElementById('jira-status');
-            console.log('🔍 JIRA status element on load:', statusElement);
+            console.log('🔍 JIRA status UI removed, using console logging for debugging');
           });
           
           // Handle speaker name resolution requests from content script
