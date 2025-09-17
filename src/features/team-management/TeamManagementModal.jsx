@@ -5,7 +5,7 @@ import { Avatar } from '../../components/Avatar';
 import { Trash2 } from 'lucide-react';
 
 export function TeamManagementModal({ isOpen, onClose }) {
-  const { teamMembers, addTeamMember, addMultipleTeamMembers, removeTeamMember, generateAvatarColor } = useTeam();
+  const { teamMembers, teamName, setTeamName, addTeamMember, addMultipleTeamMembers, removeTeamMember, generateAvatarColor } = useTeam();
   const [newMemberName, setNewMemberName] = useState('');
   const [bulkMembers, setBulkMembers] = useState('');
 
@@ -32,6 +32,18 @@ export function TeamManagementModal({ isOpen, onClose }) {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Team Management">
       <div className="space-y-6">
+        {/* Team Name */}
+        <div>
+          <h3 className="text-sm font-medium mb-2">Team Name (optional)</h3>
+          <input
+            type="text"
+            value={teamName}
+            onChange={(e) => setTeamName(e.target.value)}
+            placeholder="Enter team name..."
+            className="w-full px-3 py-2 border border-gray-300 rounded-md text-sm"
+          />
+        </div>
+
         {/* Add Single Member */}
         <div>
           <h3 className="text-sm font-medium mb-2">Add Team Member</h3>

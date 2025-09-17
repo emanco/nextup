@@ -13,6 +13,7 @@ export function useTeam() {
 
 export function TeamProvider({ children }) {
   const [teamMembers, setTeamMembers] = useLocalStorage('team-members', []);
+  const [teamName, setTeamName] = useLocalStorage('team-name', '');
   
   const addTeamMember = (name) => {
     const newMember = {
@@ -82,6 +83,8 @@ export function TeamProvider({ children }) {
   return (
     <TeamContext.Provider value={{
       teamMembers,
+      teamName,
+      setTeamName,
       addTeamMember,
       addMultipleTeamMembers,
       removeTeamMember,

@@ -5,7 +5,7 @@ import { AvatarWithTimer } from '../../components/AvatarWithTimer';
 import { UserCheck, UserX, User, Mic } from 'lucide-react';
 
 export function StandupTable() {
-  const { teamMembers, toggleAvailability, generateAvatarColor } = useTeam();
+  const { teamMembers, teamName, toggleAvailability, generateAvatarColor } = useTeam();
   const { 
     isMemberCompleted, 
     isCurrentSpeaker, 
@@ -33,13 +33,15 @@ export function StandupTable() {
     <div className="bg-white rounded-lg p-6 shadow-sm mb-4">
       <div className="table-container">
         <table className="w-full border-collapse">
-          {/*<thead>
-            <tr>
-              <th className="w-16 p-3 text-left border-b border-gray-200 font-semibold text-gray-700 bg-gray-50"></th>
-              <th className="p-3 text-left border-b border-gray-200 font-semibold text-gray-700 bg-gray-50">Member</th>
-              <th className="w-20 text-center p-3 border-b border-gray-200 font-semibold text-gray-700 bg-gray-50">Status</th>
-            </tr>
-          </thead>*/}
+          {teamName && (
+            <thead>
+              <tr>
+                <th colSpan="3" className="p-3 text-center border-b border-gray-200 font-medium text-gray-800 text-sm">
+                  {teamName}
+                </th>
+              </tr>
+            </thead>
+          )}
           <tbody>
             {teamMembers.map(member => {
               const completed = isMemberCompleted(member.id);

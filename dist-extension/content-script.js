@@ -396,6 +396,94 @@
     return hasCollision;
   }
 
+  // Calculate adjusted content width when sidebar is open
+  function getAdjustedContentWidth() {
+    if (!sidebarVisible || !sidebarContainer) {
+      return window.innerWidth; // Full width when sidebar is closed
+    }
+    
+    const sidebarWidth = sidebarContainer.getBoundingClientRect().width || 400;
+    const adjustedWidth = window.innerWidth - sidebarWidth;
+    
+    console.log('📐 Calculated adjusted content width:', {
+      windowWidth: window.innerWidth,
+      sidebarWidth: sidebarWidth,
+      adjustedWidth: adjustedWidth
+    });
+    
+    return adjustedWidth;
+  }
+
+  // Apply modal width fix to a specific element
+  function applyModalWidthFix(element, adjustedWidth = null) {
+    if (!element) return false;
+    
+    // Use provided width or calculate current adjusted width
+    const targetWidth = adjustedWidth || getAdjustedContentWidth();
+    
+    // Check if this is specifically the modal blanket/backdrop container
+    const isModalBlanket = element.matches('[data-testid="issue.views.issue-details.issue-modal.modal-dialog--blanket"]') ||
+                          element.matches('[role="presentation"][data-testid*="modal"][data-testid*="blanket"]');
+    
+    if (isModalBlanket && sidebarVisible) {
+      console.log('🎭 Applying modal width fix to blanket:', {
+        element: element.getAttribute('data-testid') || element.className,
+        targetWidth: targetWidth,
+        currentWidth: element.style.width,
+        currentMaxWidth: element.style.maxWidth
+      });
+      
+      // Store original styles if not already stored
+      if (!element.hasAttribute('data-nextup-original-style')) {
+        element.setAttribute('data-nextup-original-style', element.style.cssText || '');
+      }
+      
+      // Apply the width fix
+      element.style.transition = 'max-width 0.3s ease-in-out, width 0.3s ease-in-out';
+      element.style.width = targetWidth + 'px';
+      element.style.maxWidth = targetWidth + 'px';
+      element.style.left = '0px';
+      element.style.right = 'auto';
+      element.style.overflowX = 'hidden';
+      
+      return true;
+    }
+    
+    return false;
+  }
+
+  // Handle new modal elements that appear in the DOM
+  function handleNewModalElements(addedNodes) {
+    if (!sidebarVisible || !addedNodes) return;
+    
+    const adjustedWidth = getAdjustedContentWidth();
+    let modalCount = 0;
+    
+    addedNodes.forEach(node => {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        // Check if the node itself is a modal blanket
+        if (applyModalWidthFix(node, adjustedWidth)) {
+          modalCount++;
+        }
+        
+        // Check for modal blanket elements within the added node (more specific)
+        const modalBlankets = node.querySelectorAll ? node.querySelectorAll(
+          '[data-testid="issue.views.issue-details.issue-modal.modal-dialog--blanket"], [role="presentation"][data-testid*="modal"][data-testid*="blanket"]'
+        ) : [];
+        
+        modalBlankets.forEach(modalBlanket => {
+          if (applyModalWidthFix(modalBlanket, adjustedWidth)) {
+            modalCount++;
+          }
+        });
+      }
+    });
+    
+    if (modalCount > 0) {
+      console.log(`✅ Applied width fix to ${modalCount} new modal blanket(s)`);
+    }
+  }
+
   // Handle window resize events to adjust sidebar and content accordingly
   function handleWindowResize() {
     if (sidebarVisible && sidebarContainer) {
@@ -404,8 +492,7 @@
       // Recalculate dimensions
       const hasCollision = detectCollisions();
       const newSidebarWidth = calculateOptimalSidebarWidth(hasCollision);
-      const newViewportWidth = window.innerWidth;
-      const newAdjustedContentWidth = newViewportWidth - newSidebarWidth;
+      const newAdjustedContentWidth = getAdjustedContentWidth();
       
       // Update sidebar width
       sidebarContainer.style.width = newSidebarWidth + 'px';
@@ -415,14 +502,17 @@
       document.body.style.maxWidth = newAdjustedContentWidth + 'px';
       document.documentElement.style.width = newAdjustedContentWidth + 'px';
       
-      // Update layout containers
+      // Update layout containers using new utility function
       const elementsWithOriginalStyles = document.querySelectorAll('[data-nextup-original-style]');
       elementsWithOriginalStyles.forEach(element => {
         element.style.maxWidth = newAdjustedContentWidth + 'px';
+        
+        // Apply modal width fix using new utility
+        applyModalWidthFix(element, newAdjustedContentWidth);
       });
       
       console.log('📐 Layout adjusted for new window size:', {
-        windowWidth: newViewportWidth,
+        windowWidth: window.innerWidth,
         sidebarWidth: newSidebarWidth,
         contentWidth: newAdjustedContentWidth
       });
@@ -495,12 +585,11 @@
     const actualSidebarWidth = sidebarContainer.getBoundingClientRect().width;
     console.log('📐 Actual sidebar width from DOM:', actualSidebarWidth, 'px');
     
-    // Enhanced viewport and content resizing
-    const viewport = getViewportDimensions();
-    const adjustedContentWidth = viewport.width - actualSidebarWidth;
+    // Enhanced viewport and content resizing using utility function
+    const adjustedContentWidth = getAdjustedContentWidth();
     
     console.log('🔍 Width calculation debug:', {
-      viewportWidth: viewport.width,
+      viewportWidth: window.innerWidth,
       calculatedSidebarWidth: calculatedWidth,
       actualSidebarWidth: actualSidebarWidth,
       adjustedContentWidth: adjustedContentWidth
@@ -522,7 +611,8 @@
     // Target common layout containers for better compatibility
     const layoutContainers = [
       'main', '#main', '.main', '.main-content', '#content', '.content',
-      '.container', '.wrapper', '.page-wrapper', '[role="main"]', '.issue.views.issue-details.issue-modal.modal-dialog--blanket'
+      '.container', '.wrapper', '.page-wrapper', '[role="main"]', 
+      '[data-testid="issue.views.issue-details.issue-modal.modal-dialog--blanket"]'
     ];
     
     layoutContainers.forEach(selector => {
@@ -533,6 +623,9 @@
           element.setAttribute('data-nextup-original-style', element.style.cssText || '');
           element.style.transition = 'max-width 0.3s ease-in-out, width 0.3s ease-in-out';
           element.style.maxWidth = adjustedContentWidth + 'px';
+          
+          // Apply modal width fix using new utility
+          applyModalWidthFix(element, adjustedContentWidth);
           
           // Prevent horizontal overflow
           if (!element.style.overflowX) {
@@ -741,7 +834,11 @@
     debugJiraStructure,
     extractAssigneeName,
     hideAssigneeDropdowns,
-    restoreAssigneeDropdowns
+    restoreAssigneeDropdowns,
+    // New modal width fix utilities
+    getAdjustedContentWidth,
+    applyModalWidthFix,
+    handleNewModalElements
   };
   
   // JIRA Board Filtering Functions
@@ -1645,14 +1742,24 @@
     }
   });
 
-  // Handle page navigation - preserve sidebar state and recheck JIRA
+  // Handle page navigation and new modal detection
   let currentUrl = window.location.href;
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((mutations) => {
+    // Check for page navigation
     if (window.location.href !== currentUrl) {
       currentUrl = window.location.href;
       console.log('🔄 Page navigation detected:', currentUrl);
       // Recheck JIRA status on navigation (for SPAs)
       setTimeout(recheckJiraStatus, 1000); // Delay to allow page to load
+    }
+    
+    // Check for new modal elements when sidebar is visible
+    if (sidebarVisible) {
+      mutations.forEach(mutation => {
+        if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
+          handleNewModalElements(mutation.addedNodes);
+        }
+      });
     }
   });
   observer.observe(document.body, { childList: true, subtree: true });
