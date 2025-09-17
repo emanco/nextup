@@ -27,6 +27,8 @@ export function NextSpeakerButton() {
   };
 
   const handleResetSession = () => {
+    console.log('🔴 Reset button clicked!');
+    console.log('🔍 resetSession:', resetSession);
     resetSession();
   };
 

@@ -1,5 +1,5 @@
-import React, { createContext, useContext } from 'react';
-import { useLocalStorage } from '../hooks/useLocalStorage';
+import React, { createContext, useContext, useMemo } from 'react';
+import { useMultiTeam } from './MultiTeamContext';
 
 const TeamContext = createContext();
 
@@ -12,8 +12,29 @@ export function useTeam() {
 }
 
 export function TeamProvider({ children }) {
-  const [teamMembers, setTeamMembers] = useLocalStorage('team-members', []);
-  const [teamName, setTeamName] = useLocalStorage('team-name', '');
+  const { getActiveTeam, updateActiveTeamMembers, updateActiveTeam } = useMultiTeam();
+  const activeTeam = getActiveTeam();
+  
+  const teamMembers = activeTeam?.members || [];
+  const teamName = activeTeam?.name || '';
+
+  const setTeamMembers = (membersOrUpdater) => {
+    if (typeof membersOrUpdater === 'function') {
+      const newMembers = membersOrUpdater(teamMembers);
+      updateActiveTeamMembers(newMembers);
+    } else {
+      updateActiveTeamMembers(membersOrUpdater);
+    }
+  };
+
+  const setTeamName = (nameOrUpdater) => {
+    if (typeof nameOrUpdater === 'function') {
+      const newName = nameOrUpdater(teamName);
+      updateActiveTeam({ name: newName });
+    } else {
+      updateActiveTeam({ name: nameOrUpdater });
+    }
+  };
   
   const addTeamMember = (name) => {
     const newMember = {

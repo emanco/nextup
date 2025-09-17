@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
-import { useLocalStorage } from '../hooks/useLocalStorage';
-import { useDailyReset } from '../hooks/useDailyReset';
+import { useMultiTeam } from './MultiTeamContext';
 import { useTeamRotation } from '../hooks/useTeamRotation';
 
 const SessionContext = createContext();
@@ -14,52 +13,111 @@ export function useSession() {
 }
 
 export function SessionProvider({ children }) {
-  const [sessionData, setSessionData] = useLocalStorage('session-data', {
-    completedMembers: [], // Array of member IDs who have shared updates
-    currentSpeaker: null, // ID of current speaker
+  const { getActiveTeam, updateActiveTeamSession, updateActiveTeam } = useMultiTeam();
+  const activeTeam = getActiveTeam();
+  
+  // Local state for immediate UI updates
+  const [localSessionData, setLocalSessionData] = useState({
+    completedMembers: [],
+    currentSpeaker: null,
     sessionStarted: false,
-    iceBreaker: null, // ID of ice-breaker
+    iceBreaker: null,
   });
+  
+  // Sync local state with team data on team changes
+  useEffect(() => {
+    if (activeTeam?.sessionState) {
+      setLocalSessionData(activeTeam.sessionState);
+    } else {
+      setLocalSessionData({
+        completedMembers: [],
+        currentSpeaker: null,
+        sessionStarted: false,
+        iceBreaker: null,
+      });
+    }
+  }, [activeTeam?.sessionState, activeTeam?.id]);
+  
+  // Use local state for UI
+  const sessionData = localSessionData;
+
+  const setSessionData = useCallback((updater) => {
+    console.log('🔄 setSessionData called with:', updater);
+    
+    let newSessionData;
+    if (typeof updater === 'function') {
+      newSessionData = updater(localSessionData);
+      console.log('🔄 Function updater - new session data:', newSessionData);
+    } else {
+      newSessionData = updater;
+      console.log('🔄 Direct updater - new session data:', newSessionData);
+    }
+    
+    // Update local state immediately for UI responsiveness
+    setLocalSessionData(newSessionData);
+    
+    // Update localStorage for persistence
+    updateActiveTeamSession(newSessionData);
+  }, [localSessionData, updateActiveTeamSession]);
 
   const [memberTimers, setMemberTimers] = useState({}); // In-memory timer states
   const { selectIceBreaker } = useTeamRotation();
+  
+  // Clear timers when team changes
+  useEffect(() => {
+    console.log('🔄 Team changed, clearing all timers');
+    setMemberTimers({});
+  }, [activeTeam?.id]);
+
+  // Per-team daily reset logic
+  useEffect(() => {
+    if (activeTeam) {
+      const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
+      
+      if (activeTeam.lastReset !== today) {
+        console.log('🌅 New day detected for team', activeTeam.name, '- auto-resetting session');
+        
+        // Clear timers and reset session for new day
+        setMemberTimers({});
+        setSessionData({
+          completedMembers: [],
+          currentSpeaker: null,
+          sessionStarted: false,
+          iceBreaker: null,
+        });
+        
+        // Update the team's lastReset date
+        updateActiveTeam({ lastReset: today });
+      }
+    }
+  }, [activeTeam, setSessionData, updateActiveTeam]);
 
   const resetSession = useCallback(() => {
-    setSessionData({
+    console.log('🔄 resetSession called!');
+    console.log('🔍 Current sessionData:', sessionData);
+    console.log('🔍 Current activeTeam:', activeTeam);
+    
+    // Clear all timers immediately
+    setMemberTimers({});
+    
+    // Reset session data
+    const resetSessionData = {
       completedMembers: [],
       currentSpeaker: null,
       sessionStarted: false,
       iceBreaker: null,
-    });
+    };
     
-    // First pause all running timers to ensure they stop
-    setMemberTimers(prev => {
-      const pausedTimers = {};
-      Object.keys(prev).forEach(memberId => {
-        pausedTimers[memberId] = { ...prev[memberId], shouldPause: true };
-      });
-      return pausedTimers;
-    });
+    console.log('🔄 Calling setSessionData with:', resetSessionData);
+    setSessionData(resetSessionData);
     
-    // Then reset all timers after a brief delay to ensure pause takes effect
-    setTimeout(() => {
-      setMemberTimers(prev => {
-        const resetTimers = {};
-        Object.keys(prev).forEach(memberId => {
-          resetTimers[memberId] = { shouldReset: true };
-        });
-        return resetTimers;
-      });
-      
-      // Clear all timer flags after reset completes
-      setTimeout(() => {
-        setMemberTimers({});
-      }, 200);
-    }, 100);
-  }, [setSessionData]);
-
-  // Auto-reset daily
-  const { manualReset } = useDailyReset(resetSession);
+    // Update the team's lastReset date for manual resets
+    const today = new Date().toISOString().split('T')[0];
+    console.log('🔄 Calling updateActiveTeam with lastReset:', today);
+    updateActiveTeam({ lastReset: today });
+    
+    console.log('✅ resetSession completed');
+  }, [setSessionData, updateActiveTeam, sessionData, activeTeam]);
 
   const startTimerForSpeaker = (speakerId) => {
     if (speakerId) {
@@ -99,8 +157,28 @@ export function SessionProvider({ children }) {
   };
 
   const selectNextSpeaker = (teamMembers) => {
-    // First, complete all running timers with animation
-    completeAllTimers();
+    // Complete only the current speaker's timer if there is one
+    if (sessionData.currentSpeaker) {
+      setMemberTimers(prev => ({
+        ...prev,
+        [sessionData.currentSpeaker]: { 
+          ...prev[sessionData.currentSpeaker], 
+          shouldComplete: true 
+        }
+      }));
+      
+      // Clear the shouldComplete flag after animation
+      setTimeout(() => {
+        setMemberTimers(prev => {
+          const updated = { ...prev };
+          if (updated[sessionData.currentSpeaker]) {
+            const { shouldComplete, ...rest } = updated[sessionData.currentSpeaker];
+            updated[sessionData.currentSpeaker] = rest;
+          }
+          return updated;
+        });
+      }, 1000);
+    }
 
     // Mark previous speaker as completed FIRST if there was one
     let updatedCompletedMembers = [...sessionData.completedMembers];
@@ -245,21 +323,28 @@ export function SessionProvider({ children }) {
   useEffect(() => {
     if (typeof window !== 'undefined' && window.parent) {
       try {
-        const currentSpeakerId = sessionData.currentSpeaker;
+        // Get the current speaker directly from the active team's session state
+        const currentSpeakerId = activeTeam?.sessionState?.currentSpeaker || null;
         
         // Send message to parent window (content script)
         window.parent.postMessage({
           action: 'speakerChanged',
           speakerId: currentSpeakerId,
-          speakerName: currentSpeakerId // Pass ID for now, content script will resolve name
+          speakerName: currentSpeakerId, // Pass ID for now, content script will resolve name
+          teamId: activeTeam?.id,
+          teamName: activeTeam?.name
         }, '*');
         
-        console.log('📤 Sent speaker change to content script:', currentSpeakerId);
+        console.log('📤 Sent speaker change to content script:', {
+          speakerId: currentSpeakerId,
+          teamId: activeTeam?.id,
+          teamName: activeTeam?.name
+        });
       } catch (error) {
         // Silently ignore errors (normal when running standalone)
       }
     }
-  }, [sessionData.currentSpeaker]);
+  }, [activeTeam?.sessionState?.currentSpeaker, activeTeam?.id, activeTeam?.name]);
 
   // Effect to notify when session ends
   useEffect(() => {
@@ -284,7 +369,7 @@ export function SessionProvider({ children }) {
       isMemberCompleted,
       isCurrentSpeaker,
       isIceBreaker,
-      resetSession: manualReset,
+      resetSession,
       setMemberTimer,
       getMemberTimer,
       pauseAllTimers,

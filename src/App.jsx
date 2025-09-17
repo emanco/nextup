@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { MultiTeamProvider } from './context/MultiTeamContext';
 import { TeamProvider } from './context/TeamContext';
 import { SessionProvider } from './context/SessionContext';
+import { TabBar } from './components/TabBar';
 import { DateDisplay } from './features/daily-elements/DateDisplay';
 import { QuoteDisplay } from './features/daily-elements/QuoteDisplay';
 import { StandupTable } from './features/standup-session/StandupTable';
@@ -12,43 +14,50 @@ function App() {
   const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
 
   return (
-    <TeamProvider>
-      <SessionProvider>
-        <div className="max-w-sm mx-auto p-4 min-h-screen bg-slate-50">
-          {/* Date Display */}
-          <DateDisplay />
+    <MultiTeamProvider>
+      <TeamProvider>
+        <SessionProvider>
+          <div className="max-w-sm mx-auto min-h-screen bg-slate-50">
+            {/* Team Tabs */}
+            <TabBar />
+            
+            <div className="p-4">
+              {/* Date Display */}
+              <DateDisplay />
 
-          {/* Daily Quote */}
-          <QuoteDisplay />
+              {/* Daily Quote */}
+              <QuoteDisplay />
 
-          {/* Main Standup Interface */}
-          <div className="space-y-4">
-            <NextSpeakerButton />
-            <StandupTable />
-          </div>
+              {/* Main Standup Interface */}
+              <div className="space-y-4">
+                <NextSpeakerButton />
+                <StandupTable />
+              </div>
 
-          {/* Footer */}
-          <footer className="text-center mt-1 py-1 text-xs text-gray-400 space-y-2">
-            <div>
-              <button
-                onClick={() => setIsTeamModalOpen(true)}
-                className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-full border-none cursor-pointer text-sm font-medium transition-all duration-200 flex items-center gap-2 mx-auto"
-              >
-                <Settings size={16} />
-                Manage Team
-              </button>
+              {/* Footer */}
+              <footer className="text-center mt-1 py-1 text-xs text-gray-400 space-y-2">
+                <div>
+                  <button
+                    onClick={() => setIsTeamModalOpen(true)}
+                    className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-full border-none cursor-pointer text-sm font-medium transition-all duration-200 flex items-center gap-2 mx-auto"
+                  >
+                    <Settings size={16} />
+                    Manage Team
+                  </button>
+                </div>
+                <p>Built for better standups 🚀</p>
+              </footer>
+
+              {/* Team Management Modal */}
+              <TeamManagementModal
+                isOpen={isTeamModalOpen}
+                onClose={() => setIsTeamModalOpen(false)}
+              />
             </div>
-            <p>Built for better standups 🚀</p>
-          </footer>
-
-          {/* Team Management Modal */}
-          <TeamManagementModal
-            isOpen={isTeamModalOpen}
-            onClose={() => setIsTeamModalOpen(false)}
-          />
-        </div>
-      </SessionProvider>
-    </TeamProvider>
+          </div>
+        </SessionProvider>
+      </TeamProvider>
+    </MultiTeamProvider>
   );
 }
 
