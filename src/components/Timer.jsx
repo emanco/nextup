@@ -39,6 +39,14 @@ export function Timer({ memberId, onTimerChange, timerState, isCurrentSpeaker = 
     }
   }, [timerState?.shouldStart, timer.isRunning]);
 
+  // Handle timer state being cleared (reset session)
+  React.useEffect(() => {
+    if (!timerState && (timer.isRunning || timer.timeLeft !== defaultMinutes * 60)) {
+      console.log('🔄 Timer state cleared, resetting timer for member:', memberId);
+      timer.reset(defaultMinutes);
+    }
+  }, [timerState, timer.isRunning, timer.timeLeft, defaultMinutes, memberId]);
+
   React.useEffect(() => {
     if (onTimerChangeRef.current) {
       onTimerChangeRef.current(memberId, {

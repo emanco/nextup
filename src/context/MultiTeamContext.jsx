@@ -53,7 +53,8 @@ export function MultiTeamProvider({ children }) {
                 iceBreaker: null,
               },
               lastReset: new Date().toISOString().split('T')[0],
-              createdAt: new Date().toISOString()
+              createdAt: new Date().toISOString(),
+              isPinned: false
             };
 
             setTeamsData({
@@ -90,7 +91,8 @@ export function MultiTeamProvider({ children }) {
             iceBreaker: null,
           },
           lastReset: new Date().toISOString().split('T')[0],
-          createdAt: new Date().toISOString()
+          createdAt: new Date().toISOString(),
+          isPinned: false
         };
 
         setTeamsData(prev => ({
@@ -105,7 +107,13 @@ export function MultiTeamProvider({ children }) {
   }, [isLoaded, teamsData.teams, setTeamsData]);
 
   // Team CRUD operations
-  const createTeam = useCallback((name) => {
+  const createTeam = useCallback((name, bypassProCheck = false) => {
+    // Free users can only have 1 team
+    const existingTeamsCount = Object.keys(teamsData.teams).length;
+    if (!bypassProCheck && existingTeamsCount >= 1) {
+      throw new Error('REQUIRES_PRO_MULTI_TEAM');
+    }
+
     const teamId = generateUUID();
     const newTeam = {
       id: teamId,
@@ -119,7 +127,8 @@ export function MultiTeamProvider({ children }) {
         iceBreaker: null,
       },
       lastReset: new Date().toISOString().split('T')[0],
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      isPinned: false
     };
 
     setTeamsData(prev => ({
@@ -131,7 +140,7 @@ export function MultiTeamProvider({ children }) {
     }));
 
     return teamId;
-  }, [setTeamsData]);
+  }, [setTeamsData, teamsData.teams]);
 
   const updateTeam = useCallback((teamId, updates) => {
     setTeamsData(prev => ({

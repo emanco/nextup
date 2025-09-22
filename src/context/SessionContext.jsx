@@ -97,8 +97,21 @@ export function SessionProvider({ children }) {
     console.log('🔍 Current sessionData:', sessionData);
     console.log('🔍 Current activeTeam:', activeTeam);
     
-    // Clear all timers immediately
-    setMemberTimers({});
+    // First, signal all timers to reset
+    console.log('⏰ Sending reset signal to all timers');
+    setMemberTimers(prev => {
+      const updated = {};
+      Object.keys(prev).forEach(memberId => {
+        updated[memberId] = { ...prev[memberId], shouldReset: true };
+      });
+      return updated;
+    });
+    
+    // Clear all timers after a brief delay to allow reset to process
+    setTimeout(() => {
+      console.log('🧹 Clearing all timer states');
+      setMemberTimers({});
+    }, 100);
     
     // Reset session data
     const resetSessionData = {
@@ -323,8 +336,8 @@ export function SessionProvider({ children }) {
   useEffect(() => {
     if (typeof window !== 'undefined' && window.parent) {
       try {
-        // Get the current speaker directly from the active team's session state
-        const currentSpeakerId = activeTeam?.sessionState?.currentSpeaker || null;
+        // Get the current speaker from the local session data (more up-to-date)
+        const currentSpeakerId = sessionData.currentSpeaker || null;
         
         // Send message to parent window (content script)
         window.parent.postMessage({
@@ -344,7 +357,7 @@ export function SessionProvider({ children }) {
         // Silently ignore errors (normal when running standalone)
       }
     }
-  }, [activeTeam?.sessionState?.currentSpeaker, activeTeam?.id, activeTeam?.name]);
+  }, [sessionData.currentSpeaker, activeTeam?.id, activeTeam?.name]);
 
   // Effect to notify when session ends
   useEffect(() => {

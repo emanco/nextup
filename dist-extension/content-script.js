@@ -199,7 +199,7 @@
             align-items: center;
             justify-content: space-between;
             height: 48px;
-            margin-bottom: 12px;
+            margin-bottom: 0;
             padding: 0 16px;
             border-bottom: 1px solid #e2e8f0;
             box-sizing: border-box;

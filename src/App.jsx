@@ -1,26 +1,81 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MultiTeamProvider } from './context/MultiTeamContext';
 import { TeamProvider } from './context/TeamContext';
 import { SessionProvider } from './context/SessionContext';
-import { TabBar } from './components/TabBar';
+import { TeamDropdown } from './components/TeamDropdown';
+import { ChromeExtensionBridge } from './components/ChromeExtensionBridge';
 import { DateDisplay } from './features/daily-elements/DateDisplay';
 import { QuoteDisplay } from './features/daily-elements/QuoteDisplay';
 import { StandupTable } from './features/standup-session/StandupTable';
 import { NextSpeakerButton } from './features/standup-session/NextSpeakerButton';
 import { TeamManagementModal } from './features/team-management/TeamManagementModal';
-import { Settings } from 'lucide-react';
+import { useProFeatures } from './hooks/useProFeatures';
+import { UpgradeModal } from './components/UpgradeModal';
+import { Settings, Crown } from 'lucide-react';
 
-function App() {
+function AppContent() {
   const [isTeamModalOpen, setIsTeamModalOpen] = useState(false);
+  const [showTrialExpiredModal, setShowTrialExpiredModal] = useState(false);
+  const { proStatus, isExpired, isTrialActive } = useProFeatures();
+
+  // Show upgrade modal when trial expires (once per session)
+  useEffect(() => {
+    if (proStatus?.type === 'trial_expired' && !localStorage.getItem('trialExpiredShown')) {
+      setShowTrialExpiredModal(true);
+      localStorage.setItem('trialExpiredShown', 'true');
+    }
+  }, [proStatus]);
+
+  const renderProStatusBanner = () => {
+    if (!proStatus) return null;
+
+    if (isTrialActive) {
+      return (
+        <div className="bg-gradient-to-r from-blue-500 to-purple-500 text-white p-2 text-center text-xs">
+          <div className="flex items-center justify-center gap-1">
+            <Crown size={12} />
+            <span>PRO Trial: {proStatus.daysRemaining} days remaining</span>
+          </div>
+        </div>
+      );
+    }
+
+    if (proStatus.type === 'licensed' && proStatus.status === 'active') {
+      return (
+        <div className="bg-gradient-to-r from-green-500 to-blue-500 text-white p-2 text-center text-xs">
+          <div className="flex items-center justify-center gap-1">
+            <Crown size={12} />
+            <span>NextUp PRO Active</span>
+          </div>
+        </div>
+      );
+    }
+
+    if (proStatus.type === 'licensed' && proStatus.status === 'grace_period') {
+      return (
+        <div className="bg-gradient-to-r from-orange-500 to-red-500 text-white p-2 text-center text-xs">
+          <div className="flex items-center justify-center gap-1">
+            <Crown size={12} />
+            <span>PRO: {proStatus.graceDaysRemaining} days to renew</span>
+          </div>
+        </div>
+      );
+    }
+
+    return null;
+  };
 
   return (
-    <MultiTeamProvider>
-      <TeamProvider>
-        <SessionProvider>
-          <div className="max-w-sm mx-auto min-h-screen bg-slate-50">
-            {/* Team Tabs */}
-            <TabBar />
-            
+    <div className="max-w-sm mx-auto min-h-screen bg-slate-50">
+      {/* PRO Status Banner */}
+      {renderProStatusBanner()}
+
+      <div className="flex-1">
+            {/* Team Selection */}
+            <div className="p-4 pb-2 border-b border-gray-200">
+              <TeamDropdown />
+            </div>
+
             <div className="p-4">
               {/* Date Display */}
               <DateDisplay />
@@ -53,12 +108,30 @@ function App() {
                 isOpen={isTeamModalOpen}
                 onClose={() => setIsTeamModalOpen(false)}
               />
+
+              {/* Trial Expired Modal */}
+              <UpgradeModal
+                isOpen={showTrialExpiredModal}
+                onClose={() => setShowTrialExpiredModal(false)}
+                reason="trial_expired"
+              />
             </div>
           </div>
-        </SessionProvider>
-      </TeamProvider>
-    </MultiTeamProvider>
-  );
-}
+        </div>
+      );
+    }
 
-export default App;
+    function App() {
+      return (
+        <MultiTeamProvider>
+          <TeamProvider>
+            <SessionProvider>
+              <ChromeExtensionBridge />
+              <AppContent />
+            </SessionProvider>
+          </TeamProvider>
+        </MultiTeamProvider>
+      );
+    }
+
+    export default App;
