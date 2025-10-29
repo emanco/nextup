@@ -323,19 +323,23 @@
       } else if (event.data.action === 'speakerChanged') {
         // Handle current speaker change for JIRA filtering
         console.log('👤 Speaker changed:', event.data.speakerId);
-        if (isJiraPage && event.data.speakerId) {
-          // Resolve speaker ID to name and then filter
-          resolveSpeakerName(event.data.speakerId).then(async (speakerName) => {
-            if (speakerName && speakerName.trim()) {
-              console.log('🎯 Resolved speaker name:', speakerName);
-              await filterJiraBoardBySpeaker(speakerName);
-            } else {
-              console.log('⚠️ Could not resolve speaker name for ID:', event.data.speakerId);
-              clearJiraFiltering();
-            }
-          });
-        } else if (isJiraPage) {
-          clearJiraFiltering();
+        if (isJiraPage) {
+          if (event.data.speakerId) {
+            // Resolve speaker ID to name and then filter
+            resolveSpeakerName(event.data.speakerId).then(async (speakerName) => {
+              if (speakerName && speakerName.trim()) {
+                console.log('🎯 Resolved speaker name:', speakerName);
+                await filterJiraBoardBySpeaker(speakerName);
+              } else {
+                console.log('⚠️ Could not resolve speaker name for ID:', event.data.speakerId);
+                clearJiraFiltering();
+              }
+            });
+          } else {
+            // No current speaker (speaker completed or session ended) - clear filtering
+            console.log('🧹 No current speaker, clearing JIRA filtering');
+            clearJiraFiltering();
+          }
         }
       } else if (event.data.action === 'sessionEnded') {
         // Clear filtering when session ends
